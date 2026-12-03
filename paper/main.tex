@@ -280,7 +280,7 @@ In contrast, 2+2 heterogeneous homomorphic decomposition achieves \PilotHSBAcc{}
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{figures/fig4_error_decorrelation.pdf}
-  \caption{Empirical validation of error decorrelation across \NumSeeds{} seeds. \textbf{(a)} Unconditional wrong-answer collision rate $\kappa_{\mathrm{uncond}}$ (log scale, solid) and true pseudo-label purity (dashed) across bootstrap horizons. \textbf{(b)} Acceptance rate, true purity, and atomic $H \le 1$ retention across rounds; \texttt{B1} maintains $> 90\%$ consensus while purity collapses toward zero, whereas \texttt{Loop-HSB} sustains high purity and self-halts when single-pass compilation saturates.}
+  \caption{Empirical validation of error decorrelation across \NumSeeds{} seeds. \textbf{(a)} Unconditional wrong-answer collision rate $\kappa_{\mathrm{uncond}}$ (log scale, solid) and true pseudo-label purity (dashed) across bootstrap horizons. \textbf{(b)} Acceptance rate, true purity, and atomic $H \le 1$ retention across rounds; \texttt{B1} maintains $> 90\%$ consensus while purity collapses toward zero, whereas \texttt{Loop-HSB} sustains high purity and self-halts when single-pass compilation saturates. Exact zero collision rates at $H{=}2$ are clipped at $10^{-4}$ for logarithmic display.}
   \label{fig:decorr}
 \end{figure}
 
@@ -295,16 +295,17 @@ Because 30\% atomic anchor replay is shared across all 18k baselines, \texttt{B1
 
 \begin{table}[t]
   \centering
-  \caption{Single-pass greedy Exact Match accuracy (\%) across program horizons $H$ (mean $\pm$ std over \NumSeeds{} seeds: \SeedList{}; \texttt{Upper} evaluated on primary seed 42 under the identical 18,000-program/round budget). $H \ge 4$ evaluates strictly disjoint OOD CFG skeletons.}
+  \caption{Single-pass greedy Exact Match accuracy (\%) across program horizons $H$ under the identical 18,000-program/round budget. $H \ge 4$ evaluates strictly disjoint OOD CFG skeletons.}
   \label{tab:main_horizons}
   \small
   \input{tables/table_main_horizons.tex}
+  \par\vspace{3pt}{\footnotesize $^\dagger$Evaluated on primary seed 42; all other rows report mean $\pm$ std over seeds 42, 43, 44.}
 \end{table}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/fig2_horizon_and_scaling.pdf}
-  \caption{\textbf{(a)} Single-pass horizon generalization across \NumSeeds{} seeds (shaded bands indicate $\pm 1$ std). Scaling unlabeled collection to 18k/round with 30\% anchor replay and midpoint supervision preserves near-perfect $H{=}1$ accuracy while driving strong $H{=}2$ generalization across all HSB variants. \textbf{(b)} Fixed-weight Test-Time Compute Scaling of \texttt{Loop-HSB (Full)} across inference steps $T \in \{2, 4, 6, 8, 12, 16, 24\}$.}
+  \caption{\textbf{(a)} Single-pass horizon generalization across \NumSeeds{} seeds (shaded bands indicate $\pm 1$ std; $^\dagger$evaluated on primary seed 42). Scaling unlabeled collection to 18k/round with 30\% anchor replay and midpoint supervision preserves near-perfect $H{=}1$ accuracy while driving strong $H{=}2$ generalization across all HSB variants. \textbf{(b)} Fixed-weight Test-Time Compute Scaling of \texttt{Loop-HSB (Full)} across inference steps $T \in \{2, 4, 6, 8, 12, 16, 24\}$.}
   \label{fig:horizon_ttc}
 \end{figure}
 
@@ -325,14 +326,14 @@ At $H{=}2$, accuracy climbs steeply from $T{=}2$ to $T{=}4$ and peaks at $T{=}6$
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/fig3_pass_at_k.pdf}
-  \caption{Unbiased \texttt{pass@k} ($k = 1 \dots 64$, $\tau=0.7$) across \NumSeeds{} seeds on unseen composite horizons. \texttt{Loop-HSB (Full)} exceeds the base model's sharpening ceiling (\texttt{B0}) at both $H{=}2$ and OOD $H{=}4$, while \texttt{B1} remains trapped at or below \texttt{B0}.}
+  \caption{Unbiased \texttt{pass@k} ($k = 1 \dots 64$, $\tau=0.7$) across \NumSeeds{} seeds on unseen composite horizons. \texttt{Loop-HSB (Full)} exceeds the base model's sharpening ceiling (\texttt{B0}) at both $H{=}2$ and OOD $H{=}4$, while \texttt{B1} remains trapped at or below \texttt{B0}. At $H{=}2$, \texttt{Upper (Oracle)}$^\dagger$ lies below HSB variants because it advances two additional rounds ($H{=}6, 8$) before halting, diluting its $H{=}2$ history replay share. $^\dagger$Evaluated on primary seed 42.}
   \label{fig:passk}
 \end{figure}
 
 Figure~\ref{fig:passk} directly tests whether verifier-free homomorphic bootstrapping achieves genuine \emph{support expansion} rather than mere greedy mode sharpening \citep{huang2025sharpening}.
-At $H{=}2$, the atomic base \texttt{B0} saturates at $6.7\%$ \texttt{pass@64} across three seeds and \texttt{B1} majority voting remains trapped at the same ceiling ($7.5\%$).
-In contrast, \texttt{Loop-HSB (Full)} expands \texttt{pass@64} to $60.5\%$ on 3-seed average (reaching $68.5\%$ on primary seed 42, more than $8\times$ the base support ceiling and $+10.3$ percentage points above \texttt{Loop-HSB (w/o Mid-Sup)}), slightly surpassing \texttt{FlatGPT+HSB} ($59.3\%$) at $k{=}64$ and closely tracking \texttt{FlatGPT+Mid-Aux} ($71.7\%$).
-Even on strictly disjoint OOD $H{=}4$ skeletons, where both \texttt{B0} and \texttt{B1} record $0.0\%$ \texttt{pass@64}, \texttt{Loop-HSB (Full)} achieves non-zero OOD support ($5.8\%$ 3-seed mean; $8.0\%$ on seed 42, approaching the $9.0\%$ 100\%-label \texttt{Upper} oracle bound) and exceeds both \texttt{Loop-HSB (w/o Mid-Sup)} ($3.5\%$) and \texttt{FlatGPT+HSB} ($4.0\%$).
+At $H{=}2$, the atomic base \texttt{B0} saturates at \PassSixtyFourBZeroHTwo{} \texttt{pass@64} across three seeds and \texttt{B1} majority voting remains trapped at the same ceiling (\PassSixtyFourBOneHTwo{}).
+In contrast, \texttt{Loop-HSB (Full)} expands \texttt{pass@64} to \PassSixtyFourOursHTwo{} on 3-seed average (reaching $68.5\%$ on primary seed 42, more than $8\times$ the base support ceiling and $+10.3$ percentage points above \texttt{Loop-HSB (w/o Mid-Sup)}), slightly surpassing \texttt{FlatGPT+HSB} (\PassSixtyFourBTwoHTwo{}) at $k{=}64$ and closely tracking \texttt{FlatGPT+Mid-Aux} (\PassSixtyFourBTwoMidHTwo{}).
+Even on strictly disjoint OOD $H{=}4$ skeletons, where both \texttt{B0} and \texttt{B1} record $0.0\%$ \texttt{pass@64}, \texttt{Loop-HSB (Full)} achieves non-zero OOD support (\PassSixtyFourOursHFour{} 3-seed mean; $8.0\%$ on seed 42, approaching the \PassSixtyFourUpperHFour{} 100\%-label \texttt{Upper} oracle bound) and exceeds both \texttt{Loop-HSB (w/o Mid-Sup)} (\PassSixtyFourOursNoMidHFour{}) and \texttt{FlatGPT+HSB} (\PassSixtyFourBTwoHFour{}).
 This demonstrates that verifier-free homomorphic self-bootstrapping injects genuinely new multi-step compositional support that cannot be sampled from $M_0$ at any budget.
 
 \FloatBarrier
@@ -340,10 +341,11 @@ This demonstrates that verifier-free homomorphic self-bootstrapping injects genu
 
 \begin{table}[htbp]
   \centering
-  \caption{Balanced counterfactual sensitivity at $H=\CFHorizon$ (200 effective \texttt{IFGT}$\leftrightarrow$\texttt{IFLT} flips + 200 dead-branch flips, \NumSeeds{} seeds). High effective pair accuracy combined with low dead false-flip rate indicates genuine causal control-flow execution rather than template shortcuts.}
+  \caption{Balanced counterfactual sensitivity at $H=\CFHorizon$ (200 effective \texttt{IFGT}$\leftrightarrow$\texttt{IFLT} flips + 200 dead-branch flips). High effective pair accuracy combined with low dead false-flip rate indicates genuine causal control-flow execution rather than template shortcuts.}
   \label{tab:cf}
   \small
   \input{tables/table_cf_sensitivity.tex}
+  \par\vspace{3pt}{\footnotesize $^\dagger$Evaluated on primary seed 42; all other rows report mean $\pm$ std over seeds 42, 43, 44.}
 \end{table}
 
 Table~\ref{tab:cf} separates causal control-flow tracking from surface pattern matching at $H=\CFHorizon$.
@@ -361,8 +363,9 @@ This confirms that compiled multi-step predictions genuinely evaluate conditiona
 \end{figure}
 
 Figure~\ref{fig:latent} inspects the internal latent trajectory of \texttt{Loop-HSB (Full)} on $H=\ProbeHorizon$.
-Linear probing of answer slots $Y_t$ reveals explicit staged computation: decodability of the intermediate midpoint state $s_{\lfloor H/2 \rfloor}$ rises rapidly during the early recurrent steps (peaking at \ProbeMidPeak{}), followed by progressive emergence of the final state $s_H$ (peaking at \ProbeFinalPeak{}).
-Across the same recurrence steps, the mean step-to-step norm $\|Y_t - Y_{t-1}\|_2$ contracts monotonically from \ProbeNormStart{} to \ProbeNormEnd{}, verifying that the fixed-point regularizer $\lambda_{\mathrm{fp}}$ stabilizes recurrent latent dynamics into a smooth contractive operator.
+Under independent slot-wise linear probes applied to $Y_t$, the intermediate midpoint state $s_{\lfloor H/2 \rfloor}$ is already linearly decodable from the first recurrent step and remains stable across $t = 1 \dots 6$ (\ProbeMidMin{}--\ProbeMidPeak{}), whereas independent linear decoding of the final composite state $s_H$ remains flat at \ProbeFinalMin{}--\ProbeFinalPeak{}.
+Contrasting this \ProbeFinalPeak{} linear-probe ceiling with the model's actual 4-step joint autoregressive exact match (\OursHTwo{} at $T{=}4$, peaking at \TTCHTwoPeak{} at $T{=}6$) shows that the composed final register tuple is carried in nonlinear coupled latent features across slots and decoded jointly by the 4-step causal readout head rather than linearly separable marginals.
+Across the same recurrence steps, the mean step-to-step update norm $\|Y_t - Y_{t-1}\|_2$ contracts monotonically from \ProbeNormStart{} to \ProbeNormEnd{}, confirming that the fixed-point regularizer $\lambda_{\mathrm{fp}}$ stabilizes the recurrent latent dynamics into a smooth contractive operator.
 
 \section{Ablation Studies and Failure Mode Analysis}
 \label{sec:ablations}
@@ -373,20 +376,21 @@ Across the same recurrence steps, the mean step-to-step norm $\|Y_t - Y_{t-1}\|_
   \label{tab:ablation}
   \small
   \input{tables/table_ablation.tex}
+  \par\vspace{3pt}{\footnotesize $^\dagger$Evaluated on primary seed 42; all other rows report mean $\pm$ std over seeds 42, 43, 44.}
 \end{table}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/fig6_ablation_and_scaling.pdf}
-  \caption{Ablation and scaling analysis. \textbf{(a)} Sample-complexity phase transition comparing 3,000 vs.\ 18,000 unlabeled programs per round. \textbf{(b)} Component ablation isolating midpoint latent supervision, 30\% atomic anchor replay, and heterogeneous homomorphic views across horizons $H \in \{1, 2, 4\}$.}
+  \caption{Ablation and scaling analysis. \textbf{(a)} Sample-complexity phase transition comparing 3,000 vs.\ 18,000 unlabeled programs per round. \textbf{(b)} Component ablation isolating midpoint latent supervision, 30\% atomic anchor replay, and heterogeneous homomorphic views across horizons $H \in \{1, 2, 4\}$. $^\dagger$Evaluated on primary seed 42; on matched seed 42, \texttt{Full} achieves 32.0\% vs.\ 30.0\% for \texttt{w/o 30\% Anc.}$^\dagger$.}
   \label{fig:ablation}
 \end{figure}
 
 Table~\ref{tab:ablation} and Figure~\ref{fig:ablation} dissect the contribution of every design axis:
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
   \item \textbf{Sample-Complexity Phase Transition (3k vs.\ 18k/Round).} Under the earlier 3k-sample/round budget (with 10\% anchors and no midpoint supervision), a 4.09M model rapidly memorized training trajectories ($\ge 99.5\%$ train EM) yet achieved only \OldThreeKOursHTwo{} on held-out $H{=}2$ and forgot $H{=}1$ down to \OldThreeKOursHOne{}. Scaling to 18k unlabeled programs/round with Pseudo-Val early stopping lifts held-out $H{=}2$ accuracy more than $3.5\times$ on final checkpoints (\OursHTwo{}) and over $6\times$ on Round~1 checkpoints ($\sim 55\%$), while enabling geometric $B_{\max}=2$ chunking in Round~2.
-  \item \textbf{Midpoint Latent Supervision.} Removing $\mathcal{L}_{\mathrm{mid}}$ reduces single-pass $H{=}2$ accuracy (\OursHTwo{} $\to$ \OursNoMidHTwo{}), cuts $H{=}2$ \texttt{pass@64} support by 10.3 points ($60.5\% \to 50.2\%$), and lowers Round~2 $H{=}4$ consensus probing acceptance from $30.6\%$ to $22.4\%$. On \texttt{FlatGPT}, layer-3 midpoint supervision yields an even larger single-pass gain (\BTwoHTwo{} $\to$ \BTwoMidHTwo{}).
-  \item \textbf{30\% vs.\ 10\% Atomic Anchor Replay.} Reducing atomic anchor replay from 30\% to 10\% (\texttt{Ours\_LowAnchor}, evaluated on seed 42) lowers atomic $H{=}1$ retention (\OursHOne{} 3-seed / $99.8\%$ seed 42 $\to$ \OursLowAnchorHOne{}) and reduces seed-42 $H{=}2$ accuracy ($32.0\% \to 30.0\%$), confirming that strong atomic grounding stabilizes multi-step composition.
+  \item \textbf{Midpoint Latent Supervision.} Removing $\mathcal{L}_{\mathrm{mid}}$ reduces single-pass $H{=}2$ accuracy (\OursHTwo{} $\to$ \OursNoMidHTwo{}), cuts $H{=}2$ \texttt{pass@64} support by 10.3 points (\PassSixtyFourOursHTwo{} $\to$ \PassSixtyFourOursNoMidHTwo{}), and lowers Round~2 $H{=}4$ consensus probing acceptance from $30.6\%$ to $22.4\%$. On \texttt{FlatGPT}, layer-3 midpoint supervision yields an even larger single-pass gain (\BTwoHTwo{} $\to$ \BTwoMidHTwo{}).
+  \item \textbf{30\% vs.\ 10\% Atomic Anchor Replay.} Reducing atomic anchor replay from 30\% to 10\% (\texttt{Ours\_LowAnchor}, evaluated on seed 42) lowers atomic $H{=}1$ retention (\OursHOne{} 3-seed / $99.8\%$ seed 42 $\to$ \OursLowAnchorHOne{}) and reduces seed-42 $H{=}2$ accuracy ($32.0\%$ $\to$ \OursLowAnchorHTwo{}), confirming that strong atomic grounding stabilizes multi-step composition.
   \item \textbf{Heterogeneous Homomorphic Views vs.\ Majority Voting.} Replacing 2+2 homomorphic decomposition with 4-sample direct majority voting (\texttt{B1}) eliminates all compositional gain (\BOneHTwo{} at $H{=}2$) despite identical 18k compute, 30\% anchor replay, and Pseudo-Val early stopping.
 \end{enumerate}
 

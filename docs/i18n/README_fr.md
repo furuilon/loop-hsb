@@ -26,7 +26,7 @@
 Implémentation PyTorch officielle de **Spatio-Temporal Homomorphic Self-Bootstrapping for Tiny Recurrent Models** par **Ruilong Fu** (`furuilong2@gmail.com`).
 
 - **Article** : [paper/main.pdf](../../paper/main.pdf) (source LaTeX dans [`paper/main.tex`](../../paper/main.tex))
-- **Poids du modèle** : [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (`LoopTRM`, 4.09M paramètres) et [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (base atomique M<sub>0</sub>)
+- **Poids du modèle** : [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (`LoopTRM`, 4.09M paramètres) et [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (base atomique M<sub>0</sub>) — [Collection Hugging Face](https://huggingface.co/collections/FURUILONG/loop-hsb-6b1148a9c63501f263a6ab1d)
 
 <p align="center">
   <img src="../../paper/figures/fig1_method_overview.png" alt="Vue d'ensemble de Loop-HSB" width="96%">
@@ -55,7 +55,9 @@ Moyenne ± écart-type sur 3 graines (`42, 43, 44`) avec 18 000 programmes/tour 
 | FlatGPT + Mid-Aux | 98.5 ± 0.4 | 52.1 ± 2.4 | 71.7 ± 0.6 | 8.2 ± 1.7 | 9.7 ± 4.1 | 35.3 ± 4.2 |
 | Loop-HSB (sans Mid-Sup) | 96.9 ± 1.6 | 26.2 ± 3.0 | 50.2 ± 6.5 | 3.5 ± 2.2 | 1.5 ± 0.7 | 39.7 ± 6.3 |
 | **Loop-HSB (Complet)** | **98.7 ± 0.8** | **29.2 ± 2.0** | **60.5 ± 5.8** | **5.8 ± 2.1** | **5.3 ± 1.7** | **21.7 ± 4.1** |
-| Upper (Oracle, graine 42) | 97.5 ± 0.0 | 14.5 ± 0.0 | 27.0 ± 0.0 | 9.0 ± 0.0 | 1.5 ± 0.0 | 8.0 ± 0.0 |
+| Upper (Oracle) | 97.5† | 14.5† | 27.0† | 9.0† | 1.5† | 8.0† |
+
+<sub>† Évalué sur la graine principale 42 ; toutes les autres lignes indiquent la moyenne ± écart-type sur les graines 42, 43 et 44.</sub>
 
 Lors de l'audit sur H ∈ {2, 4} (B<sub>max</sub> = 1), le consensus homomorphique 2+2 fait passer M<sub>0</sub> de 3.75 % à **99.83 %** avec **100.00 %** de pureté (contre 4.31 % pour le vote majoritaire), réduisant les collisions d'erreurs de plus de 5 000x (κ<sub>uncond</sub> = 0.00014 contre 0.7782). Sur plusieurs tours, la pureté moyenne reste à **92.7 %** contre **1.4 %** pour B1.
 

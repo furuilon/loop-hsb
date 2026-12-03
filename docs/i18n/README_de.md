@@ -26,7 +26,7 @@
 Offizielle PyTorch-Implementierung von **Spatio-Temporal Homomorphic Self-Bootstrapping for Tiny Recurrent Models** von **Ruilong Fu** (`furuilong2@gmail.com`).
 
 - **Paper**: [paper/main.pdf](../../paper/main.pdf) (LaTeX-Quelle in [`paper/main.tex`](../../paper/main.tex))
-- **Modellgewichte**: [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (`LoopTRM`, 4.09M Parameter) und [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (atomare Basis M<sub>0</sub>)
+- **Modellgewichte**: [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (`LoopTRM`, 4.09M Parameter) und [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (atomare Basis M<sub>0</sub>) — [Hugging Face Collection](https://huggingface.co/collections/FURUILONG/loop-hsb-6b1148a9c63501f263a6ab1d)
 
 <p align="center">
   <img src="../../paper/figures/fig1_method_overview.png" alt="Loop-HSB Übersicht" width="96%">
@@ -55,7 +55,9 @@ Mittelwert ± Standardabweichung über 3 Seeds (`42, 43, 44`) bei 18.000 Program
 | FlatGPT + Mid-Aux | 98.5 ± 0.4 | 52.1 ± 2.4 | 71.7 ± 0.6 | 8.2 ± 1.7 | 9.7 ± 4.1 | 35.3 ± 4.2 |
 | Loop-HSB (ohne Mid-Sup) | 96.9 ± 1.6 | 26.2 ± 3.0 | 50.2 ± 6.5 | 3.5 ± 2.2 | 1.5 ± 0.7 | 39.7 ± 6.3 |
 | **Loop-HSB (Vollständig)** | **98.7 ± 0.8** | **29.2 ± 2.0** | **60.5 ± 5.8** | **5.8 ± 2.1** | **5.3 ± 1.7** | **21.7 ± 4.1** |
-| Upper (Orakel, Seed 42) | 97.5 ± 0.0 | 14.5 ± 0.0 | 27.0 ± 0.0 | 9.0 ± 0.0 | 1.5 ± 0.0 | 8.0 ± 0.0 |
+| Upper (Orakel) | 97.5† | 14.5† | 27.0† | 9.0† | 1.5† | 8.0† |
+
+<sub>† Ausgewertet auf dem primären Seed 42; alle übrigen Zeilen zeigen Mittelwert ± Standardabweichung über die Seeds 42, 43 und 44.</sub>
 
 Im Audit auf H ∈ {2, 4} (B<sub>max</sub> = 1) steigert der 2+2-Konsens M<sub>0</sub> von 3.75 % auf **99.83 %** bei **100.00 %** Reinheit (gegenüber 4.31 % bei B1) und senkt Fehlerkollisionen um mehr als das 5.000-Fache (κ<sub>uncond</sub> = 0.00014 vs. 0.7782). Über mehrere Runden hält Loop-HSB **92.7 %** Reinheit gegenüber **1.4 %** bei B1.
 

@@ -26,7 +26,7 @@
 Official PyTorch implementation of **Spatio-Temporal Homomorphic Self-Bootstrapping for Tiny Recurrent Models** by **Ruilong Fu** (`furuilong2@gmail.com`).
 
 - **Paper**: [paper/main.pdf](paper/main.pdf) (LaTeX source in [`paper/main.tex`](paper/main.tex))
-- **Model Weights**: [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (bootstrapped `LoopTRM`, 4.09M params) and [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (atomic base M<sub>0</sub>)
+- **Model Weights**: [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (bootstrapped `LoopTRM`, 4.09M params) and [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (atomic base M<sub>0</sub>) — [Hugging Face Collection](https://huggingface.co/collections/FURUILONG/loop-hsb-6b1148a9c63501f263a6ab1d)
 
 <p align="center">
   <img src="paper/figures/fig1_method_overview.png" alt="Loop-HSB Overview" width="96%">
@@ -45,7 +45,7 @@ Standard verifier-free self-training methods such as majority voting and entropy
 
 ## Key Results
 
-All metrics report **mean ± std across 3 random seeds (`42, 43, 44`)** under an identical 18,000-program/round budget (`Upper` oracle evaluated on primary seed 42; H ≥ 4 uses strictly disjoint OOD control-flow skeletons).
+All metrics report **mean ± std across 3 random seeds (`42, 43, 44`)** under an identical 18,000-program/round budget (H ≥ 4 uses strictly disjoint OOD control-flow skeletons).
 
 | Method | H=1 EM (%) | H=2 EM (%) | H=2 pass@64 (%) | H=4 pass@64 (%) | Eff. CF Pair Acc (%) ↑ | Dead False-Flip (%) ↓ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -55,7 +55,9 @@ All metrics report **mean ± std across 3 random seeds (`42, 43, 44`)** under an
 | FlatGPT + Mid-Aux | 98.5 ± 0.4 | 52.1 ± 2.4 | 71.7 ± 0.6 | 8.2 ± 1.7 | 9.7 ± 4.1 | 35.3 ± 4.2 |
 | Loop-HSB (w/o Mid-Sup) | 96.9 ± 1.6 | 26.2 ± 3.0 | 50.2 ± 6.5 | 3.5 ± 2.2 | 1.5 ± 0.7 | 39.7 ± 6.3 |
 | **Loop-HSB (Full)** | **98.7 ± 0.8** | **29.2 ± 2.0** | **60.5 ± 5.8** | **5.8 ± 2.1** | **5.3 ± 1.7** | **21.7 ± 4.1** |
-| Upper (Oracle, seed 42) | 97.5 ± 0.0 | 14.5 ± 0.0 | 27.0 ± 0.0 | 9.0 ± 0.0 | 1.5 ± 0.0 | 8.0 ± 0.0 |
+| Upper (Oracle) | 97.5† | 14.5† | 27.0† | 9.0† | 1.5† | 8.0† |
+
+<sub>† Evaluated on primary seed 42; all other rows report mean ± std over seeds 42, 43, 44.</sub>
 
 - **Error Decorrelation**: On unseen H ∈ {2, 4} (B<sub>max</sub> = 1), 2+2 homomorphic consensus lifts M<sub>0</sub> from 3.75% direct accuracy to **99.83%** at **100.00%** pseudo-label purity (vs. 4.31% for direct majority voting), suppressing unconditional wrong-answer collision by >5,000x (κ<sub>uncond</sub> = 0.00014 vs. 0.7782). Across multi-round bootstrapping, Loop-HSB sustains **92.7%** mean purity (κ = 0.0358) while majority voting collapses to **1.4%** (κ = 0.8918).
 - **Support Expansion and Sample Complexity**: Scaling unlabeled collection from 3k to 18k/round with 30% anchor replay and midpoint supervision raises H=1 retention from 70.5% to 98.7% and expands `pass@64` well beyond M<sub>0</sub>'s ceiling at both H=2 and OOD H=4, while matching the 100%-label oracle bound's saturation boundary at H ≥ 4.
@@ -95,14 +97,14 @@ model.eval()
 # Initial registers: R0=3, R1=7, R2=2, R3=9
 prog = Program((
     BasicStmt(BasicOp("ADDI", 0, 5)),   # R0 <- (3 + 5) mod 16 = 8
-    BasicStmt(BasicOp("XOR", 1, 0)),    # R1 <- 7 ^ 8 = 15
+    BasicStmt(BasicOp("ADDI", 0, 3)),   # R0 <- (8 + 3) mod 16 = 11
 ))
 ids = encode_input((3, 7, 2, 9), prog)
 x = torch.tensor([ids], dtype=torch.long)
 mask = torch.ones_like(x)
 
 pred = model.predict(x, mask, num_steps=4, temperature=0.0)
-print("Predicted registers (R0..R3):", pred[0].tolist())
+print("Predicted registers (R0..R3):", pred[0].tolist())  # [11, 7, 2, 9]
 ```
 
 Or run the bundled demo script comparing single-pass prediction with 2+2 HSB consensus:
@@ -114,7 +116,7 @@ python scripts/demo_inference.py --repo FURUILONG/loop-hsb-m-final
 ## Reproducing All Experiments and Paper Figures
 
 ```bash
-# 1. Verify all 10 unit, semantic-homomorphism, midpoint-gradient, and Air-Gap tests
+# 1. Verify all 11 unit, semantic-homomorphism, midpoint-gradient, standalone-HF, and Air-Gap tests
 pytest -v
 
 # 2. Run the full 3-seed benchmark (seeds 42, 43, 44; resumable)
@@ -134,13 +136,13 @@ pdflatex -interaction=nonstopmode main.tex
 ## Repository Structure
 
 ```text
-loop_hsb/
+loop-hsb/
 ├── .github/                          # CI workflow, PR template, and issue templates
 ├── configs/default.yaml              # Architecture, 18k bootstrap, and evaluation config
 ├── docs/i18n/                        # Multilingual README translations (10 languages)
 ├── src/
 │   ├── tiny_vm/                      # isa.py, vm_oracle.py, program_gen.py, hsb_views.py, airgap.py
-│   ├── model/                        # loop_trm.py (4.09M), flat_gpt.py (4.14M), hf_export.py
+│   ├── model/                        # loop_trm.py (4.09M), flat_gpt.py (4.14M), modeling_loophsb.py, hf_export.py
 │   ├── train/                        # stage0_pretrain.py, bootstrap_loop.py, baselines.py
 │   └── eval/                         # eval_suite.py, plot_paper_figs.py
 ├── tests/                            # Automated invariant, model, Air-Gap, and export tests

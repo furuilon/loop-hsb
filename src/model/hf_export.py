@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import shutil
 from pathlib import Path
@@ -14,6 +15,16 @@ from huggingface_hub import PyTorchModelHubMixin
 from src.model.loop_trm import LoopTRM, count_parameters
 from src.tiny_vm.isa import BasicOp, BasicStmt, Program, encode_input, pad_batch
 from src.train.bootstrap_loop import load_model_from_ckpt
+
+REQUIRED_HF_FILES = (
+    "model.safetensors",
+    "config.json",
+    "modeling_loophsb.py",
+    "README.md",
+    "LICENSE",
+)
+
+HF_COLLECTION_URL = "https://huggingface.co/collections/FURUILONG/loop-hsb-6b1148a9c63501f263a6ab1d"
 
 
 class LoopTRMHubModel(LoopTRM, PyTorchModelHubMixin):
@@ -76,15 +87,47 @@ def _format_metrics_markdown(metrics_summary: dict[str, Any] | None) -> str:
 
 
 def _build_model_card(tag: str, params: int, metrics_text: str) -> str:
-    sibling = "loop-hsb-m-final" if tag == "loop-hsb-m0-atomic" else "loop-hsb-m0-atomic"
+    is_m0 = tag == "loop-hsb-m0-atomic"
+    sibling = "loop-hsb-m-final" if is_m0 else "loop-hsb-m0-atomic"
     role = (
-        "Single-instruction atomic base model (H ≤ 1)"
-        if tag == "loop-hsb-m0-atomic"
+        "Stage-0 single-instruction atomic base model (H ≤ 1, no loops)"
+        if is_m0
         else "Bootstrapped Loop-HSB checkpoint (18k/round, 30% anchor replay, midpoint supervision)"
     )
-    base_model_yaml = (
-        "\nbase_model: FURUILONG/loop-hsb-m0-atomic" if tag == "loop-hsb-m-final" else ""
-    )
+    base_model_yaml = "" if is_m0 else "\nbase_model: FURUILONG/loop-hsb-m0-atomic"
+
+    if is_m0:
+        training_bullets = (
+            f"- **Parameters**: `{params:,}` ({params / 1e6:.3f}M)\n"
+            "- **Stage-0 Atomic Pretraining**: Trained strictly on single-instruction programs "
+            "(H ≤ 1, excluding `WHILE_NZ` loops) for 28 epochs with a symmetry-breaking curriculum, "
+            "achieving `100.0 ± 0.0%` 3-seed Exact Match on H ≤ 1. Serves as the shared initialization "
+            "for all downstream bootstrapping rounds.\n"
+            "- **Test-Time Compute Scaling**: Supports arbitrary inference recurrence depth T via "
+            "sinusoidal step embeddings (recommended T = 3 for atomic H ≤ 1 evaluation)."
+        )
+        standalone_stmts = '["ADDI R0 5"]'
+        repo_prog = 'Program((BasicStmt(BasicOp("ADDI", 0, 5)),))'
+        usage_steps = 3
+        expected_out = "[8, 7, 2, 9]"
+    else:
+        training_bullets = (
+            f"- **Parameters**: `{params:,}` ({params / 1e6:.3f}M)\n"
+            "- **Self-Bootstrapping**: Trained from the H ≤ 1 atomic base "
+            "(`FURUILONG/loop-hsb-m0-atomic`) using verifier-free 2+2 heterogeneous homomorphic "
+            "decomposition (π<sub>1</sub>, π<sub>2</sub>, π<sub>3</sub>, π<sub>4</sub>), midpoint "
+            "latent supervision, and Reset-to-M<sub>0</sub> compilation with 30% atomic anchor replay "
+            "(18k pseudo-labels per round).\n"
+            "- **Test-Time Compute Scaling**: Supports arbitrary inference recurrence depth T via "
+            "sinusoidal step embeddings (single-pass H = 2 peaks at T = 6 with 31.4% greedy Exact Match)."
+        )
+        standalone_stmts = '["ADDI R0 5", "ADDI R0 3"]'
+        repo_prog = (
+            'Program((BasicStmt(BasicOp("ADDI", 0, 5)), BasicStmt(BasicOp("ADDI", 0, 3))))'
+        )
+        usage_steps = 4
+        expected_out = "[11, 7, 2, 9]"
+
     return f"""---
 license: mit
 library_name: pytorch{base_model_yaml}
@@ -105,19 +148,38 @@ tags:
 - **License**: MIT (see [`LICENSE`](LICENSE))
 - **Code**: https://github.com/furuilon/loop-hsb
 - **Paper**: https://github.com/furuilon/loop-hsb/blob/main/paper/main.pdf
+- **Collection**: {HF_COLLECTION_URL}
 - **Companion checkpoint**: https://huggingface.co/FURUILONG/{sibling}
 
-This repository hosts a weight-tied 2-layer dual-latent recurrent Transformer (`LoopTRM`) paired with a joint 4-step causal autoregressive readout head over the Z<sub>16</sub><sup>4</sup> register state space.
+This repository hosts a weight-tied 2-layer dual-latent recurrent Transformer (`LoopTRM`) paired with a joint 4-step causal autoregressive readout head over the Z<sub>16</sub><sup>4</sup> register state space, together with a self-contained inference module ([`modeling_loophsb.py`](modeling_loophsb.py)).
 
 ## Architecture and Training Summary
-- **Parameters**: `{params:,}` ({params / 1e6:.3f}M)
-- **Self-Bootstrapping**: Trained from an H ≤ 1 atomic base using verifier-free 2+2 heterogeneous homomorphic decomposition (π<sub>1</sub>, π<sub>2</sub>, π<sub>3</sub>, π<sub>4</sub>), midpoint latent supervision, and Reset-to-M<sub>0</sub> compilation with 30% atomic anchor replay.
-- **Test-Time Compute Scaling**: Supports arbitrary inference recurrence depth T via sinusoidal step embeddings.
+{training_bullets}
 
 ## Evaluation Summary
 {metrics_text}
 
 ## Usage
+
+### Option 1: Standalone Inference (No Repository Clone Required)
+
+Requires only `torch`, `safetensors`, and `huggingface_hub` in any working directory:
+
+```python
+import importlib.util
+from huggingface_hub import hf_hub_download
+
+mod_path = hf_hub_download(repo_id="FURUILONG/{tag}", filename="modeling_loophsb.py")
+spec = importlib.util.spec_from_file_location("modeling_loophsb", mod_path)
+modeling_loophsb = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(modeling_loophsb)
+
+model = modeling_loophsb.LoopTRMStandalone.from_pretrained("FURUILONG/{tag}")
+pred = model.predict_program((3, 7, 2, 9), {standalone_stmts}, num_steps={usage_steps})
+print("Predicted registers (R0..R3):", pred)  # {expected_out}
+```
+
+### Option 2: From a Cloned GitHub Repository
 
 ```python
 import torch
@@ -126,12 +188,12 @@ from src.tiny_vm.isa import BasicOp, BasicStmt, Program, encode_input
 
 model = LoopTRMHubModel.from_pretrained("FURUILONG/{tag}")
 model.eval()
-prog = Program((BasicStmt(BasicOp("ADDI", 0, 5)), BasicStmt(BasicOp("XOR", 1, 0))))
+prog = {repo_prog}
 ids = encode_input((3, 7, 2, 9), prog)
 x = torch.tensor([ids], dtype=torch.long)
 mask = torch.ones_like(x)
-pred = model.predict(x, mask, num_steps=4, temperature=0.0)
-print("Predicted registers (R0..R3):", pred[0].tolist())
+pred = model.predict(x, mask, num_steps={usage_steps}, temperature=0.0)
+print("Predicted registers (R0..R3):", pred[0].tolist())  # {expected_out}
 ```
 
 ## Citation
@@ -147,13 +209,26 @@ print("Predicted registers (R0..R3):", pred[0].tolist())
 """
 
 
+def _verify_standalone_reload(export_dir: Path, state: tuple[int, int, int, int], stmts: list[str], num_steps: int) -> list[int]:
+    """Dynamically imports modeling_loophsb.py from export_dir and verifies local reload."""
+    mod_path = export_dir / "modeling_loophsb.py"
+    spec = importlib.util.spec_from_file_location("modeling_loophsb_check", mod_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Failed to load standalone module spec from {mod_path}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    standalone = mod.LoopTRMStandalone.from_pretrained(export_dir)
+    out = standalone.predict_program(state, stmts, num_steps=num_steps, temperature=0.0)
+    return [int(v) for v in out]
+
+
 def export_checkpoint_to_hf(
     ckpt_path: str | Path,
     export_dir: str | Path,
     tag: str,
     metrics_summary: dict[str, Any] | None = None,
 ) -> Path:
-    """Exports a LoopTRM checkpoint to safetensors + config.json + README.md and checks offline reload."""
+    """Exports a LoopTRM checkpoint to a 5-file standalone HF package and checks offline reload."""
     device = torch.device("cpu")
     model_raw, payload = load_model_from_ckpt(ckpt_path, device)
     if payload["arch"] != "loop_trm":
@@ -174,23 +249,47 @@ def export_checkpoint_to_hf(
         _build_model_card(tag=tag, params=count_parameters(hub_model), metrics_text=metrics_md),
         encoding="utf-8",
     )
+
+    standalone_src = Path(__file__).resolve().parent / "modeling_loophsb.py"
+    if not standalone_src.is_file():
+        raise FileNotFoundError(f"Missing standalone module template: {standalone_src}")
+    shutil.copy2(standalone_src, out / "modeling_loophsb.py")
+
     root_license = Path(__file__).resolve().parents[2] / "LICENSE"
     if root_license.exists():
         shutil.copy2(root_license, out / "LICENSE")
 
+    for fname in REQUIRED_HF_FILES:
+        if not (out / fname).is_file():
+            raise FileNotFoundError(f"Missing required HF export file: {out / fname}")
+
     reloaded = LoopTRMHubModel.from_pretrained(out)
     reloaded.eval()
-    test_prog = Program((BasicStmt(BasicOp("ADDI", 0, 5)), BasicStmt(BasicOp("XOR", 1, 0))))
+    if tag == "loop-hsb-m0-atomic":
+        test_prog = Program((BasicStmt(BasicOp("ADDI", 0, 5)),))
+        test_stmts = ["ADDI R0 5"]
+        test_steps = 3
+    else:
+        test_prog = Program((BasicStmt(BasicOp("ADDI", 0, 5)), BasicStmt(BasicOp("ADDI", 0, 3))))
+        test_stmts = ["ADDI R0 5", "ADDI R0 3"]
+        test_steps = 4
+
     ids = encode_input((3, 7, 2, 9), test_prog)
     padded, masks = pad_batch([ids])
     x = torch.tensor(padded, dtype=torch.long)
     m = torch.tensor(masks, dtype=torch.long)
-    pred_orig = hub_model.predict(x, m, num_steps=4, temperature=0.0)
-    pred_reload = reloaded.predict(x, m, num_steps=4, temperature=0.0)
+    pred_orig = hub_model.predict(x, m, num_steps=test_steps, temperature=0.0)
+    pred_reload = reloaded.predict(x, m, num_steps=test_steps, temperature=0.0)
     assert torch.equal(pred_orig, pred_reload), "Reload prediction mismatch"
-    assert (out / "model.safetensors").exists(), "Missing model.safetensors"
-    assert (out / "config.json").exists(), "Missing config.json"
-    print(f"[HF Export] Verified offline reload for {out} (pred={pred_reload[0].tolist()})", flush=True)
+
+    pred_standalone = _verify_standalone_reload(out, (3, 7, 2, 9), test_stmts, test_steps)
+    assert pred_standalone == pred_reload[0].tolist(), (
+        f"Standalone prediction mismatch: {pred_standalone} vs {pred_reload[0].tolist()}"
+    )
+    print(
+        f"[HF Export] Verified 5-file offline & standalone reload for {out} (pred={pred_standalone})",
+        flush=True,
+    )
     return out
 
 

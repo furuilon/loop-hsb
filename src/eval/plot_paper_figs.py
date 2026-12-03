@@ -75,7 +75,7 @@ LABELS = {
     "B2": "FlatGPT + HSB",
     "B2_Mid": "FlatGPT + Mid-Aux",
     "B1": "Majority Voting (B1)",
-    "Upper": "Oracle Upper Bound",
+    "Upper": r"Upper (Oracle)$^\dagger$",
     "B0": "Atomic Base ($M_0$)",
 }
 
@@ -299,7 +299,8 @@ def plot_fig2_horizon_and_scaling(agg: dict[str, Any], out_dir: Path) -> dict[st
     ax2.set_xlabel("Inference Recurrent Steps $T$ (Fixed Weights)")
     ax2.set_ylabel("Exact Match Accuracy (%)")
     ax2.set_title("(b) Test-Time Compute Scaling (Loop-HSB Full)")
-    ax2.set_ylim(-3, 105)
+    ax2.set_ylim(-1.2, 42)
+    ax2.set_yticks([0, 10, 20, 30, 40])
     ax2.grid(True)
     ax2.legend(frameon=False, loc="best")
 
@@ -528,20 +529,22 @@ def plot_fig6_ablation_and_scaling(
     ab_specs = [
         ("Full", "Ours", COLORS["Ours"]),
         ("w/o Mid-Sup", "Ours_NoMid", COLORS["Ours_NoMid"]),
-        ("w/o 30% Anc.", "Ours_LowAnchor", COLORS["Ours_LowAnchor"]),
+        (r"w/o 30% Anc.$^\dagger$", "Ours_LowAnchor", COLORS["Ours_LowAnchor"]),
         ("w/o Het-Views", "B1", COLORS["B1"]),
     ]
     ab_specs = [(lbl, key, col) for lbl, key, col in ab_specs if key in k2]
     x_ab = np.arange(len(ab_specs))
     wb = 0.25
+    single_seed_keys = {"Ours_LowAnchor", "Upper"}
     for h_idx, (h_key, hatch, alpha_v) in enumerate([("1", "", 0.92), ("2", "//", 0.78), ("4", "..", 0.65)]):
         ms = [k2[key].get(h_key, {}).get("mean", 0.0) * 100.0 for _, key, _ in ab_specs]
-        ss = [k2[key].get(h_key, {}).get("std", 0.0) * 100.0 for _, key, _ in ab_specs]
+        ss_raw = [k2[key].get(h_key, {}).get("std", 0.0) * 100.0 for _, key, _ in ab_specs]
+        ss_plot = [np.nan if key in single_seed_keys else err for (_, key, _), err in zip(ab_specs, ss_raw)]
         bars = ax2.bar(
             x_ab + (h_idx - 1) * wb,
             ms,
             width=wb,
-            yerr=ss,
+            yerr=ss_plot,
             capsize=2.5,
             color=["#0072B2", "#009E73", "#D55E00"][h_idx],
             alpha=alpha_v,
@@ -550,7 +553,7 @@ def plot_fig6_ablation_and_scaling(
             linewidth=0.5,
             label=f"$H={h_key}$",
         )
-        for bar, val, err in zip(bars, ms, ss):
+        for bar, val, err in zip(bars, ms, ss_raw):
             if val >= 2.0:
                 ax2.text(
                     bar.get_x() + bar.get_width() / 2.0,

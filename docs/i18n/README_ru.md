@@ -26,7 +26,7 @@
 Официальная реализация на PyTorch статьи **Spatio-Temporal Homomorphic Self-Bootstrapping for Tiny Recurrent Models** (автор: **Ruilong Fu**, `furuilong2@gmail.com`).
 
 - **Статья**: [paper/main.pdf](../../paper/main.pdf) (исходники LaTeX: [`paper/main.tex`](../../paper/main.tex))
-- **Веса моделей**: [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (`LoopTRM`, 4.09M параметров) и [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (атомарная база M<sub>0</sub>)
+- **Веса моделей**: [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (`LoopTRM`, 4.09M параметров) и [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (атомарная база M<sub>0</sub>) — [Коллекция Hugging Face](https://huggingface.co/collections/FURUILONG/loop-hsb-6b1148a9c63501f263a6ab1d)
 
 <p align="center">
   <img src="../../paper/figures/fig1_method_overview.png" alt="Обзор Loop-HSB" width="96%">
@@ -55,7 +55,9 @@
 | FlatGPT + Mid-Aux | 98.5 ± 0.4 | 52.1 ± 2.4 | 71.7 ± 0.6 | 8.2 ± 1.7 | 9.7 ± 4.1 | 35.3 ± 4.2 |
 | Loop-HSB (без Mid-Sup) | 96.9 ± 1.6 | 26.2 ± 3.0 | 50.2 ± 6.5 | 3.5 ± 2.2 | 1.5 ± 0.7 | 39.7 ± 6.3 |
 | **Loop-HSB (Полный)** | **98.7 ± 0.8** | **29.2 ± 2.0** | **60.5 ± 5.8** | **5.8 ± 2.1** | **5.3 ± 1.7** | **21.7 ± 4.1** |
-| Upper (Оракул, сид 42) | 97.5 ± 0.0 | 14.5 ± 0.0 | 27.0 ± 0.0 | 9.0 ± 0.0 | 1.5 ± 0.0 | 8.0 ± 0.0 |
+| Upper (Оракул) | 97.5† | 14.5† | 27.0† | 9.0† | 1.5† | 8.0† |
+
+<sub>† Оценено на основном сиде 42; во всех остальных строках указаны среднее ± стандартное отклонение по сидам 42, 43 и 44.</sub>
 
 В аудите на H ∈ {2, 4} (B<sub>max</sub> = 1) консенсус 2+2 поднимает точность M<sub>0</sub> с 3.75% до **99.83%** при чистоте **100.00%** (против 4.31% у B1), снижая коллизии ошибок более чем в 5 000 раз (κ<sub>uncond</sub> = 0.00014 против 0.7782). За несколько раундов средняя чистота составляет **92.7%** против **1.4%** у B1.
 

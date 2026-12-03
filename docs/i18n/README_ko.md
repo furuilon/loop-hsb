@@ -26,7 +26,7 @@
 논문 *Spatio-Temporal Homomorphic Self-Bootstrapping for Tiny Recurrent Models*의 공식 PyTorch 구현입니다. 저자: **Ruilong Fu** (`furuilong2@gmail.com`).
 
 - **논문**: [paper/main.pdf](../../paper/main.pdf) (LaTeX 소스: [`paper/main.tex`](../../paper/main.tex))
-- **모델 가중치**: [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (부트스트래핑된 `LoopTRM`, 4.09M 파라미터) 및 [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (단일 명령어 기본 모델 M<sub>0</sub>)
+- **모델 가중치**: [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (부트스트래핑된 `LoopTRM`, 4.09M 파라미터) 및 [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (단일 명령어 기본 모델 M<sub>0</sub>) — [Hugging Face Collection](https://huggingface.co/collections/FURUILONG/loop-hsb-6b1148a9c63501f263a6ab1d)
 
 <p align="center">
   <img src="../../paper/figures/fig1_method_overview.png" alt="Loop-HSB 개요" width="96%">
@@ -55,7 +55,9 @@
 | FlatGPT + Mid-Aux | 98.5 ± 0.4 | 52.1 ± 2.4 | 71.7 ± 0.6 | 8.2 ± 1.7 | 9.7 ± 4.1 | 35.3 ± 4.2 |
 | Loop-HSB (w/o Mid-Sup) | 96.9 ± 1.6 | 26.2 ± 3.0 | 50.2 ± 6.5 | 3.5 ± 2.2 | 1.5 ± 0.7 | 39.7 ± 6.3 |
 | **Loop-HSB (Full)** | **98.7 ± 0.8** | **29.2 ± 2.0** | **60.5 ± 5.8** | **5.8 ± 2.1** | **5.3 ± 1.7** | **21.7 ± 4.1** |
-| Upper (Oracle, seed 42) | 97.5 ± 0.0 | 14.5 ± 0.0 | 27.0 ± 0.0 | 9.0 ± 0.0 | 1.5 ± 0.0 | 8.0 ± 0.0 |
+| Upper (Oracle) | 97.5† | 14.5† | 27.0† | 9.0† | 1.5† | 8.0† |
+
+<sub>† 기본 시드 42에서 평가되었으며, 나머지 행은 모두 시드 42, 43, 44의 평균 ± 표준편차입니다.</sub>
 
 미학습 H ∈ {2, 4} (B<sub>max</sub> = 1) 감사에서 2+2 준동형 합의는 M<sub>0</sub>의 직접 정확도 3.75%를 **99.83%**(순도 **100.00%**, 다수결 4.31%)로 끌어올리고 무조건 오답 충돌률을 5,000배 이상 낮췄습니다(κ<sub>uncond</sub> = 0.00014 vs. 0.7782). 다중 라운드 평균 순도는 **92.7%**(다수결 **1.4%**)입니다.
 

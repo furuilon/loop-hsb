@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 import torch
@@ -100,3 +106,88 @@ def test_hf_hub_model_offline_roundtrip_and_latex_tables(tmp_path: Path) -> None
     assert (tmp_path / "tables" / "table_cf_sensitivity.tex").exists()
     assert (tmp_path / "tables" / "table_main_horizons.tex").exists()
     assert (tmp_path / "tables" / "metrics_macros.tex").exists()
+
+
+def test_hf_standalone_module_isolated_tempdir() -> None:
+    """Verifies modeling_loophsb.py loads weights and predicts with zero project-source imports."""
+    repo_root = Path(__file__).resolve().parents[1]
+    standalone_src = repo_root / "src" / "model" / "modeling_loophsb.py"
+    assert standalone_src.is_file()
+
+    model = LoopTRMHubModel(d_model=64, n_heads=4, d_ff=128, n_core_layers=2)
+    model.eval()
+
+    prog_h1 = Program((BasicStmt(BasicOp("ADDI", 0, 5)),))
+    prog_h2 = Program((BasicStmt(BasicOp("ADDI", 0, 5)), BasicStmt(BasicOp("ADDI", 0, 3))))
+    x1 = torch.tensor([encode_input((3, 7, 2, 9), prog_h1)], dtype=torch.long)
+    x2 = torch.tensor([encode_input((3, 7, 2, 9), prog_h2)], dtype=torch.long)
+    expected_h1 = model.predict(x1, torch.ones_like(x1), num_steps=3, temperature=0.0)[0].tolist()
+    expected_h2 = model.predict(x2, torch.ones_like(x2), num_steps=4, temperature=0.0)[0].tolist()
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        export_dir = Path(tmpdir) / "hf_pkg"
+        export_dir.mkdir(parents=True, exist_ok=True)
+        model.save_pretrained(export_dir)
+        shutil.copy2(standalone_src, export_dir / "modeling_loophsb.py")
+
+        child_code = (
+            "import importlib.util, json, sys; "
+            f"repo = {str(repo_root)!r}; "
+            "sys.path = [p for p in sys.path if repo not in p]; "
+            "blocked = False\n"
+            "try:\n"
+            "    import src\n"
+            "except ModuleNotFoundError:\n"
+            "    blocked = True\n"
+            "assert blocked, 'Project src should not be importable in isolated test'\n"
+            f"mod_path = {str(export_dir / 'modeling_loophsb.py')!r}\n"
+            "spec = importlib.util.spec_from_file_location('modeling_loophsb', mod_path)\n"
+            "mod = importlib.util.module_from_spec(spec)\n"
+            "spec.loader.exec_module(mod)\n"
+            f"m = mod.LoopTRMStandalone.from_pretrained({str(export_dir)!r})\n"
+            "p1 = m.predict_program((3, 7, 2, 9), ['ADDI R0 5'], num_steps=3)\n"
+            "p2 = m.predict_program((3, 7, 2, 9), ['ADDI R0 5', 'ADDI R0 3'], num_steps=4)\n"
+            "print(json.dumps({'p1': p1, 'p2': p2}))\n"
+        )
+        env = {k: v for k, v in os.environ.items() if k.upper() != "PYTHONPATH"}
+        proc = subprocess.run(
+            [sys.executable, "-c", child_code],
+            cwd=tmpdir,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        result = json.loads(proc.stdout.strip().splitlines()[-1])
+        assert result["p1"] == expected_h1
+        assert result["p2"] == expected_h2
+
+    # When exported checkpoints exist locally, also verify exact ground-truth outputs in isolation
+    m0_dir = repo_root / "hf_export" / "loop-hsb-m0-atomic"
+    mf_dir = repo_root / "hf_export" / "loop-hsb-m-final"
+    if (m0_dir / "modeling_loophsb.py").is_file() and (mf_dir / "modeling_loophsb.py").is_file():
+        with tempfile.TemporaryDirectory() as tmpdir:
+            child_real = (
+                "import importlib.util, json, sys; "
+                f"repo = {str(repo_root)!r}; "
+                "sys.path = [p for p in sys.path if repo not in p]; "
+                f"spec0 = importlib.util.spec_from_file_location('m0_mod', {str(m0_dir / 'modeling_loophsb.py')!r}); "
+                "m0_mod = importlib.util.module_from_spec(spec0); spec0.loader.exec_module(m0_mod); "
+                f"m0 = m0_mod.LoopTRMStandalone.from_pretrained({str(m0_dir)!r}); "
+                "out0 = m0.predict_program((3, 7, 2, 9), ['ADDI R0 5'], num_steps=3); "
+                f"mf = m0_mod.LoopTRMStandalone.from_pretrained({str(mf_dir)!r}); "
+                "outf = mf.predict_program((3, 7, 2, 9), ['ADDI R0 5', 'ADDI R0 3'], num_steps=4); "
+                "print(json.dumps({'m0': out0, 'mf': outf}))"
+            )
+            env = {k: v for k, v in os.environ.items() if k.upper() != "PYTHONPATH"}
+            proc = subprocess.run(
+                [sys.executable, "-c", child_real],
+                cwd=tmpdir,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            res = json.loads(proc.stdout.strip().splitlines()[-1])
+            assert res["m0"] == [8, 7, 2, 9]
+            assert res["mf"] == [11, 7, 2, 9]

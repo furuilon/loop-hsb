@@ -42,20 +42,32 @@ def main() -> None:
     api = HfApi(token=token)
     export_root = Path(args.export_root)
     tags = ["loop-hsb-m0-atomic", "loop-hsb-m-final"]
+    required_files = (
+        "model.safetensors",
+        "config.json",
+        "modeling_loophsb.py",
+        "README.md",
+        "LICENSE",
+    )
 
     for tag in tags:
         folder = export_root / tag
         if not folder.exists():
             raise FileNotFoundError(f"Export folder not found: {folder}. Run src/model/hf_export.py first.")
+        missing = [f for f in required_files if not (folder / f).is_file()]
+        if missing:
+            raise FileNotFoundError(
+                f"Export folder {folder} is missing required files {missing}. Re-run src/model/hf_export.py."
+            )
         repo_id = f"{args.username}/{tag}"
         print(f"[HF Upload] Ensuring repo {repo_id} (private={args.private})...")
         api.create_repo(repo_id=repo_id, repo_type="model", private=args.private, exist_ok=True)
-        print(f"[HF Upload] Uploading {folder} -> https://huggingface.co/{repo_id} ...")
+        print(f"[HF Upload] Uploading 5 standard files from {folder} -> https://huggingface.co/{repo_id} ...")
         api.upload_folder(
             folder_path=str(folder),
             repo_id=repo_id,
             repo_type="model",
-            commit_message=f"Upload {tag} (safetensors + config.json + Model Card)",
+            commit_message=f"Upload {tag} (safetensors + config.json + modeling_loophsb.py + Model Card + LICENSE)",
         )
         print(f"[HF Upload] DONE: https://huggingface.co/{repo_id}")
 

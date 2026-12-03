@@ -26,7 +26,7 @@
 Implementação oficial em PyTorch de **Spatio-Temporal Homomorphic Self-Bootstrapping for Tiny Recurrent Models** por **Ruilong Fu** (`furuilong2@gmail.com`).
 
 - **Artigo**: [paper/main.pdf](../../paper/main.pdf) (fonte LaTeX em [`paper/main.tex`](../../paper/main.tex))
-- **Pesos do modelo**: [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (`LoopTRM`, 4.09M parâmetros) e [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (base atômica M<sub>0</sub>)
+- **Pesos do modelo**: [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (`LoopTRM`, 4.09M parâmetros) e [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (base atômica M<sub>0</sub>) — [Coleção no Hugging Face](https://huggingface.co/collections/FURUILONG/loop-hsb-6b1148a9c63501f263a6ab1d)
 
 <p align="center">
   <img src="../../paper/figures/fig1_method_overview.png" alt="Visão geral do Loop-HSB" width="96%">
@@ -55,7 +55,9 @@ Média ± desvio padrão em 3 sementes (`42, 43, 44`) com 18.000 programas/rodad
 | FlatGPT + Mid-Aux | 98.5 ± 0.4 | 52.1 ± 2.4 | 71.7 ± 0.6 | 8.2 ± 1.7 | 9.7 ± 4.1 | 35.3 ± 4.2 |
 | Loop-HSB (sem Mid-Sup) | 96.9 ± 1.6 | 26.2 ± 3.0 | 50.2 ± 6.5 | 3.5 ± 2.2 | 1.5 ± 0.7 | 39.7 ± 6.3 |
 | **Loop-HSB (Completo)** | **98.7 ± 0.8** | **29.2 ± 2.0** | **60.5 ± 5.8** | **5.8 ± 2.1** | **5.3 ± 1.7** | **21.7 ± 4.1** |
-| Upper (Oráculo, semente 42) | 97.5 ± 0.0 | 14.5 ± 0.0 | 27.0 ± 0.0 | 9.0 ± 0.0 | 1.5 ± 0.0 | 8.0 ± 0.0 |
+| Upper (Oráculo) | 97.5† | 14.5† | 27.0† | 9.0† | 1.5† | 8.0† |
+
+<sub>† Avaliado na semente principal 42; todas as demais linhas reportam média ± desvio padrão nas sementes 42, 43 e 44.</sub>
 
 Na auditoria em H ∈ {2, 4} (B<sub>max</sub> = 1), o consenso homomórfico 2+2 eleva M<sub>0</sub> de 3.75% para **99.83%** com **100.00%** de pureza (contra 4.31% de B1), reduzindo colisões de erro em mais de 5.000x (κ<sub>uncond</sub> = 0.00014 vs. 0.7782). Em múltiplas rodadas mantém **92.7%** de pureza média contra **1.4%** de B1.
 

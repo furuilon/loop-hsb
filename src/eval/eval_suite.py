@@ -32,6 +32,8 @@ MODEL_DISPLAY_ORDER = [
     ("Upper", "Upper (Oracle)"),
 ]
 
+SINGLE_SEED_KEYS = frozenset({"Upper", "Ours_LowAnchor"})
+
 
 def _pairwise_collision_stats(
     path_groups: Sequence[Sequence[State | None]],
@@ -664,6 +666,16 @@ def export_latex_tables(
     if not show_h:
         show_h = avail_h[:7]
 
+    def _fmt_cell(val: dict[str, float], single_seed: bool) -> str:
+        if single_seed:
+            return f"{val['mean']*100:.1f}$^\\dagger$"
+        return f"{val['mean']*100:.1f}$\\pm${val['std']*100:.1f}"
+
+    def _fmt_macro(val: dict[str, float], single_seed: bool) -> str:
+        if single_seed:
+            return f"{val['mean']*100:.1f}\\%$^\\dagger$"
+        return f"{val['mean']*100:.1f}\\% $\\pm$ {val['std']*100:.1f}\\%"
+
     col_spec = "l" + "c" * len(show_h)
     header_cols = " & ".join(f"$H{{=}}{h}$" for h in show_h)
     lines_main = [
@@ -675,8 +687,9 @@ def export_latex_tables(
     for key, label in MODEL_DISPLAY_ORDER:
         if key not in k2:
             continue
+        is_single = key in SINGLE_SEED_KEYS
         vals = [
-            f"{k2[key][h]['mean']*100:.1f}$\\pm${k2[key][h]['std']*100:.1f}"
+            _fmt_cell(k2[key][h], is_single)
             if h in k2[key]
             else "--"
             for h in show_h
@@ -697,12 +710,13 @@ def export_latex_tables(
         if key not in k3:
             continue
         m = k3[key]
+        is_single = key in SINGLE_SEED_KEYS
         lines_cf.append(
             f"{label} & "
-            f"{m['effective_pair_acc']['mean']*100:.1f}$\\pm${m['effective_pair_acc']['std']*100:.1f} & "
-            f"{m['effective_flip_recall']['mean']*100:.1f}$\\pm${m['effective_flip_recall']['std']*100:.1f} & "
-            f"{m['dead_pair_acc']['mean']*100:.1f}$\\pm${m['dead_pair_acc']['std']*100:.1f} & "
-            f"{m['dead_false_flip_rate']['mean']*100:.1f}$\\pm${m['dead_false_flip_rate']['std']*100:.1f} \\\\"
+            f"{_fmt_cell(m['effective_pair_acc'], is_single)} & "
+            f"{_fmt_cell(m['effective_flip_recall'], is_single)} & "
+            f"{_fmt_cell(m['dead_pair_acc'], is_single)} & "
+            f"{_fmt_cell(m['dead_false_flip_rate'], is_single)} \\\\"
         )
     lines_cf.extend([r"\bottomrule", r"\end{tabular}"])
     (tdir / "table_cf_sensitivity.tex").write_text("\n".join(lines_cf) + "\n", encoding="utf-8")
@@ -713,17 +727,17 @@ def export_latex_tables(
         b3k = json.loads(Path(baseline_3k_path).read_text(encoding="utf-8"))
 
     ab_rows: list[tuple[str, str, str, str, str]] = []
-    def _fmt(entry: dict[str, dict[str, float]] | None, h: str) -> str:
+    def _fmt(entry: dict[str, dict[str, float]] | None, h: str, single_seed: bool = False) -> str:
         if not entry or h not in entry:
             return "--"
-        return f"{entry[h]['mean']*100:.1f}$\\pm${entry[h]['std']*100:.1f}"
+        return _fmt_cell(entry[h], single_seed)
 
     if "Ours" in k2:
         ab_rows.append((r"\textbf{Loop-HSB (Full, 18k, 30\% Anchor, Mid-Sup)}", _fmt(k2["Ours"], "1"), _fmt(k2["Ours"], "2"), _fmt(k2["Ours"], "4"), _fmt(k2["Ours"], "8")))
     if "Ours_NoMid" in k2:
         ab_rows.append(("w/o Midpoint Supervision (18k, 30\\% Anchor)", _fmt(k2["Ours_NoMid"], "1"), _fmt(k2["Ours_NoMid"], "2"), _fmt(k2["Ours_NoMid"], "4"), _fmt(k2["Ours_NoMid"], "8")))
     if "Ours_LowAnchor" in k2:
-        ab_rows.append(("w/o 30\\% Anchor Replay (18k, 10\\% Anchor)", _fmt(k2["Ours_LowAnchor"], "1"), _fmt(k2["Ours_LowAnchor"], "2"), _fmt(k2["Ours_LowAnchor"], "4"), _fmt(k2["Ours_LowAnchor"], "8")))
+        ab_rows.append(("w/o 30\\% Anchor Replay (18k, 10\\% Anchor)", _fmt(k2["Ours_LowAnchor"], "1", True), _fmt(k2["Ours_LowAnchor"], "2", True), _fmt(k2["Ours_LowAnchor"], "4", True), _fmt(k2["Ours_LowAnchor"], "8", True)))
     if "B1" in k2:
         ab_rows.append(("w/o Heterogeneous Views (B1 MajVote, 18k)", _fmt(k2["B1"], "1"), _fmt(k2["B1"], "2"), _fmt(k2["B1"], "4"), _fmt(k2["B1"], "8")))
     if b3k and "Ours" in b3k.get("k2", {}).get("models", {}):
@@ -766,11 +780,12 @@ def export_latex_tables(
         ("Upper", "Upper"),
     ]
     for m_key, m_prefix in prefix_map:
+        is_single = m_key in SINGLE_SEED_KEYS
         for h_str, h_word in h_words.items():
             if m_key in k2 and h_str in k2[m_key]:
                 val = k2[m_key][h_str]
                 macros.append(
-                    f"\\newcommand{{\\{m_prefix}H{h_word}}}{{{val['mean']*100:.1f}\\% $\\pm$ {val['std']*100:.1f}\\%}}"
+                    f"\\newcommand{{\\{m_prefix}H{h_word}}}{{{_fmt_macro(val, is_single)}}}"
                 )
             else:
                 macros.append(f"\\newcommand{{\\{m_prefix}H{h_word}}}{{--}}")
@@ -863,25 +878,55 @@ def export_latex_tables(
             r"\newcommand{\TTCMainAccHi}{--}",
         ])
 
+    if "2" in ttc and ttc["2"]:
+        peak_h2 = max(v["mean"] for v in ttc["2"].values())
+        macros.append(f"\\newcommand{{\\TTCHTwoPeak}}{{{peak_h2*100:.1f}\\%}}")
+    else:
+        macros.append(r"\newcommand{\TTCHTwoPeak}{--}")
+
+    k1 = agg_results.get("k1", {})
+    for h_str, h_word in [("2", "Two"), ("4", "Four")]:
+        for m_key, m_prefix in [
+            ("B0", "BZero"),
+            ("B1", "BOne"),
+            ("B2", "BTwo"),
+            ("B2_Mid", "BTwoMid"),
+            ("Ours_NoMid", "OursNoMid"),
+            ("Ours", "Ours"),
+            ("Upper", "Upper"),
+        ]:
+            val = k1.get(h_str, {}).get(m_key, {}).get("64")
+            if val is not None:
+                if m_key in SINGLE_SEED_KEYS:
+                    macros.append(f"\\newcommand{{\\PassSixtyFour{m_prefix}H{h_word}}}{{{val['mean']*100:.1f}\\%$^\\dagger$}}")
+                else:
+                    macros.append(f"\\newcommand{{\\PassSixtyFour{m_prefix}H{h_word}}}{{{val['mean']*100:.1f}\\%}}")
+            else:
+                macros.append(f"\\newcommand{{\\PassSixtyFour{m_prefix}H{h_word}}}{{--}}")
+
     k5 = agg_results.get("k5", {})
     if k5 and k5.get("contraction_l2_norm"):
         macros.append(f"\\newcommand{{\\ProbeHorizon}}{{{k5.get('horizon', 4)}}}")
         macros.append(f"\\newcommand{{\\ProbeNormStart}}{{{k5['contraction_l2_norm'][0]['mean']:.2f}}}")
         macros.append(f"\\newcommand{{\\ProbeNormEnd}}{{{k5['contraction_l2_norm'][-1]['mean']:.2f}}}")
         if k5.get("midpoint_state_probe_em"):
+            macros.append(f"\\newcommand{{\\ProbeMidMin}}{{{min(x['mean'] for x in k5['midpoint_state_probe_em'])*100:.1f}\\%}}")
             macros.append(f"\\newcommand{{\\ProbeMidPeak}}{{{max(x['mean'] for x in k5['midpoint_state_probe_em'])*100:.1f}\\%}}")
         else:
-            macros.append(r"\newcommand{\ProbeMidPeak}{--}")
+            macros.extend([r"\newcommand{\ProbeMidMin}{--}", r"\newcommand{\ProbeMidPeak}{--}"])
         if k5.get("final_state_probe_em"):
+            macros.append(f"\\newcommand{{\\ProbeFinalMin}}{{{min(x['mean'] for x in k5['final_state_probe_em'])*100:.1f}\\%}}")
             macros.append(f"\\newcommand{{\\ProbeFinalPeak}}{{{max(x['mean'] for x in k5['final_state_probe_em'])*100:.1f}\\%}}")
         else:
-            macros.append(r"\newcommand{\ProbeFinalPeak}{--}")
+            macros.extend([r"\newcommand{\ProbeFinalMin}{--}", r"\newcommand{\ProbeFinalPeak}{--}"])
     else:
         macros.extend([
             r"\newcommand{\ProbeHorizon}{4}",
             r"\newcommand{\ProbeNormStart}{--}",
             r"\newcommand{\ProbeNormEnd}{--}",
+            r"\newcommand{\ProbeMidMin}{--}",
             r"\newcommand{\ProbeMidPeak}{--}",
+            r"\newcommand{\ProbeFinalMin}{--}",
             r"\newcommand{\ProbeFinalPeak}{--}",
         ])
 
