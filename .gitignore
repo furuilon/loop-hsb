@@ -1,0 +1,33 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+checkpoints/
+hf_export/
+scratch/
+*.pt
+*.safetensors
+*.log
+*.egg-info/
+.DS_Store
+
+# Internal development artifacts excluded from public release
+MASTER_PROMPT.md
+UPGRADE_PROMPT.md
+SUBMISSION_GUIDE.md
+results/*_audit.json
+results/overnight_state.json
+
+# LaTeX build intermediates and local submission archive
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/$job.*
+paper/loop_hsb_paper.*
+paper/loop_hsb_overleaf.zip

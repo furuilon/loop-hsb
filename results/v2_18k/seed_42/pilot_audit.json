@@ -1,0 +1,65 @@
+{
+  "seed": 42,
+  "b_max": 1,
+  "per_horizon": {
+    "2": {
+      "direct_acc": 0.07166666666666667,
+      "hsb_acc": 0.9983333333333333,
+      "hsb_dec": {
+        "kappa_cond": 0.0,
+        "kappa_uncond": 0.0,
+        "both_wrong_pairs": 1.0,
+        "same_wrong_pairs": 0.0,
+        "accept_rate": 0.9983333333333333,
+        "purity": 1.0,
+        "accepted_count": 599.0
+      },
+      "b1_samp": {
+        "kappa_cond": 0.7928636226186876,
+        "kappa_uncond": 0.7283333333333334,
+        "both_wrong_pairs": 3307.0,
+        "same_wrong_pairs": 2622.0,
+        "accept_rate": 0.8483333333333334,
+        "purity": 0.0825147347740668,
+        "accepted_count": 509.0
+      },
+      "kappa_ratio": 0.0
+    },
+    "4": {
+      "direct_acc": 0.0033333333333333335,
+      "hsb_acc": 0.9983333333333333,
+      "hsb_dec": {
+        "kappa_cond": 1.0,
+        "kappa_uncond": 0.0002777777777777778,
+        "both_wrong_pairs": 1.0,
+        "same_wrong_pairs": 1.0,
+        "accept_rate": 0.9983333333333333,
+        "purity": 1.0,
+        "accepted_count": 599.0
+      },
+      "b1_samp": {
+        "kappa_cond": 0.8308249721293199,
+        "kappa_uncond": 0.8280555555555555,
+        "both_wrong_pairs": 3588.0,
+        "same_wrong_pairs": 2981.0,
+        "accept_rate": 0.895,
+        "purity": 0.0037243947858473,
+        "accepted_count": 537.0
+      },
+      "kappa_ratio": 1.2036229453203624
+    }
+  },
+  "mean_direct_acc": 0.0375,
+  "mean_hsb_acc": 0.9983333333333333,
+  "mean_hsb_purity": 1.0,
+  "mean_kappa_dec": 0.5,
+  "mean_kappa_samp": 0.8118442973740038,
+  "mean_kappa_uncond_dec": 0.0001388888888888889,
+  "mean_kappa_uncond_samp": 0.7781944444444444,
+  "overall_kappa_ratio": 0.6158816433364167,
+  "overall_uncond_ratio": 0.00017847581652686063,
+  "threshold": 0.45,
+  "min_purity": 0.95,
+  "kappa_ok": true,
+  "passed": true
+}

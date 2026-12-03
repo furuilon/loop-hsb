@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "loop-hsb"
+version = "0.1.0"
+description = "Spatio-Temporal Homomorphic Self-Bootstrapping for Tiny Recurrent Models"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Ruilong Fu", email = "furuilong2@gmail.com" }]
+requires-python = ">=3.11"
+keywords = [
+    "recursive-self-improvement",
+    "recurrent-transformers",
+    "verifier-free-self-training",
+    "latent-reasoning",
+]
+dependencies = [
+    "torch>=2.4.0",
+    "pyyaml>=6.0",
+    "matplotlib>=3.8",
+    "tqdm>=4.66",
+    "safetensors>=0.4",
+    "huggingface-hub>=0.25",
+    "numpy>=1.26",
+]
+
+[project.urls]
+Homepage = "https://github.com/furuilon/loop-hsb"
+Repository = "https://github.com/furuilon/loop-hsb"
+Weights = "https://huggingface.co/FURUILONG/loop-hsb-m-final"
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

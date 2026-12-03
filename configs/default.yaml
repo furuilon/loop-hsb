@@ -1,0 +1,91 @@
+seed: 42
+seeds: [42, 43, 44]
+
+vm:
+  num_regs: 4
+  mod: 16
+  max_while_unroll: 16
+  max_seq_len: 512
+
+model:
+  loop_trm:
+    d_model: 256
+    n_heads: 8
+    d_ff: 832
+    n_core_layers: 2
+    dropout: 0.0
+    lambda_fp: 0.001
+    trunc_bptt_steps: 4
+  flat_gpt:
+    d_model: 224
+    n_heads: 8
+    d_ff: 576
+    n_layers: 6
+    dropout: 0.0
+
+stage0:
+  max_horizon: 1
+  train_size: 32768
+  val_size: 3000
+  batch_size: 256
+  epochs: 28
+  lr: 0.001
+  weight_decay: 0.01
+  t_choices: [2, 3, 4]
+  min_val_exact_match: 0.995
+  fallback_val_exact_match: 0.990
+  max_retries: 2
+
+bootstrap:
+  ladder: [2, 4, 6, 8, 12, 16, 24, 32]
+  t_map:
+    1: 3
+    2: 4
+    4: 6
+    6: 8
+    8: 10
+    12: 12
+    16: 16
+    24: 20
+    32: 24
+    48: 24
+  probe_size: 300
+  min_accept_rate: 0.20
+  collect_size: 18000
+  infer_batch_size: 256
+  train_batch_size: 64
+  max_epochs_per_round: 14
+  early_stop_patience: 3
+  pseudo_val_ratio: 0.10
+  new_ratio: 0.45
+  history_ratio: 0.25
+  anchor_ratio: 0.30
+  anchor_pool_size: 12000
+  max_history_per_rung: 15000
+  aug_max_ratio: 0.25
+  hard_sample_weight: 2.0
+  lambda_mid: 0.5
+  lr: 0.0006
+  weight_decay: 0.01
+  b1_temperature: 0.7
+  max_vram_gb: 2.5
+
+eval:
+  horizons_k2: [1, 2, 4, 6, 8, 12, 16]
+  horizons_k1: [2, 4, 6, 8]
+  k1_samples: 64
+  k1_temperature: 0.7
+  k1_num_problems: 200
+  k2_num_problems: 400
+  ttc_steps: [2, 4, 6, 8, 12, 16, 24]
+  ttc_horizons: [2, 4, 6, 8]
+  k3_num_pairs: 400
+  k3_horizon: 2
+  k4_num_problems: 500
+  k5_num_problems: 500
+  k5_horizon: 2
+  k5_steps: 6
+  pilot_horizons: [2, 4]
+  pilot_num_problems: 600
+  pilot_kappa_ratio_threshold: 0.45
+  pilot_min_purity: 0.95

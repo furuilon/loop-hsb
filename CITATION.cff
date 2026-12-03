@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: "Spatio-Temporal Homomorphic Self-Bootstrapping for Tiny Recurrent Models"
+message: "If you use this software or model checkpoints in your research, please cite it as below."
+type: software
+authors:
+  - family-names: "Fu"
+    given-names: "Ruilong"
+    email: "furuilong2@gmail.com"
+repository-code: "https://github.com/furuilon/loop-hsb"
+url: "https://huggingface.co/FURUILONG/loop-hsb-m-final"
+license: MIT
+date-released: "2026-12-03"
+keywords:
+  - recursive-self-improvement
+  - recurrent-transformers
+  - verifier-free-self-training
+  - latent-reasoning
+  - homomorphic-decomposition
