@@ -67,7 +67,10 @@ def main() -> None:
             folder_path=str(folder),
             repo_id=repo_id,
             repo_type="model",
-            commit_message=f"Upload {tag} (safetensors + config.json + modeling_loophsb.py + Model Card + LICENSE)",
+            allow_patterns=list(required_files),
+            ignore_patterns=["__pycache__/**", "*.pyc"],
+            delete_patterns=["__pycache__/**", "*.pyc"],
+            commit_message=f"Upload clean 5-file {tag} package (remove __pycache__)",
         )
         print(f"[HF Upload] DONE: https://huggingface.co/{repo_id}")
 

@@ -6,6 +6,7 @@ import argparse
 import importlib.util
 import json
 import shutil
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -210,16 +211,24 @@ print("Predicted registers (R0..R3):", pred[0].tolist())  # {expected_out}
 
 
 def _verify_standalone_reload(export_dir: Path, state: tuple[int, int, int, int], stmts: list[str], num_steps: int) -> list[int]:
-    """Dynamically imports modeling_loophsb.py from export_dir and verifies local reload."""
+    """Dynamically imports modeling_loophsb.py from export_dir without writing bytecode."""
     mod_path = export_dir / "modeling_loophsb.py"
     spec = importlib.util.spec_from_file_location("modeling_loophsb_check", mod_path)
     if spec is None or spec.loader is None:
         raise RuntimeError(f"Failed to load standalone module spec from {mod_path}")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    standalone = mod.LoopTRMStandalone.from_pretrained(export_dir)
-    out = standalone.predict_program(state, stmts, num_steps=num_steps, temperature=0.0)
-    return [int(v) for v in out]
+    prev_dont_write = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        standalone = mod.LoopTRMStandalone.from_pretrained(export_dir)
+        out = standalone.predict_program(state, stmts, num_steps=num_steps, temperature=0.0)
+        return [int(v) for v in out]
+    finally:
+        sys.dont_write_bytecode = prev_dont_write
+        pycache_dir = export_dir / "__pycache__"
+        if pycache_dir.exists():
+            shutil.rmtree(pycache_dir, ignore_errors=True)
 
 
 def export_checkpoint_to_hf(

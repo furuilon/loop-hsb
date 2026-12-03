@@ -164,7 +164,7 @@ def test_hf_standalone_module_isolated_tempdir() -> None:
         )
         env = {k: v for k, v in os.environ.items() if k.upper() != "PYTHONPATH"}
         proc = subprocess.run(
-            [sys.executable, "-c", child_code],
+            [sys.executable, "-B", "-c", child_code],
             cwd=tmpdir,
             env=env,
             capture_output=True,
@@ -204,7 +204,7 @@ def test_hf_standalone_module_isolated_tempdir() -> None:
             )
             env = {k: v for k, v in os.environ.items() if k.upper() != "PYTHONPATH"}
             proc = subprocess.run(
-                [sys.executable, "-c", child_real],
+                [sys.executable, "-B", "-c", child_real],
                 cwd=tmpdir,
                 env=env,
                 capture_output=True,
