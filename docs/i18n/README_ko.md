@@ -2,8 +2,8 @@
 
 <p align="center">
   <a href="../../README.md">English</a> |
-  <a href="README_zh-CN.md">简体中文</a> |
-  <a href="README_zh-TW.md">繁體中文</a> |
+  <a href="README_zh-Hans.md">简体中文</a> |
+  <a href="README_zh-Hant.md">繁體中文</a> |
   <a href="README_ja.md">日本語</a> |
   <strong>한국어</strong> |
   <a href="README_es.md">Español</a> |
@@ -26,7 +26,7 @@
 논문 *Spatio-Temporal Homomorphic Self-Bootstrapping for Tiny Recurrent Models*의 공식 PyTorch 구현입니다. 저자: **Ruilong Fu** (`furuilong2@gmail.com`).
 
 - **논문**: [paper/main.pdf](../../paper/main.pdf) (LaTeX 소스: [`paper/main.tex`](../../paper/main.tex))
-- **모델 가중치**: [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (부트스트래핑된 `LoopTRM`, 4.09M 파라미터) 및 [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (단일 명령어 기본 모델 $M_0$)
+- **모델 가중치**: [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (부트스트래핑된 `LoopTRM`, 4.09M 파라미터) 및 [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (단일 명령어 기본 모델 M<sub>0</sub>)
 
 <p align="center">
   <img src="../../paper/figures/fig1_method_overview.png" alt="Loop-HSB 개요" width="96%">
@@ -34,20 +34,20 @@
 
 ## 개요
 
-단일 명령어 실행 의미론($H \le 1$)만으로 사전 학습된 4.09M 파라미터 가중치 공유 순환 Transformer가 외부 검증기, 인터프리터 또는 교사 모델 없이 스스로 다단계 알고리즘 추론 깊이를 확장할 수 있을까요?
+단일 명령어 실행 의미론(H ≤ 1)만으로 사전 학습된 4.09M 파라미터 가중치 공유 순환 Transformer가 외부 검증기, 인터프리터 또는 교사 모델 없이 스스로 다단계 알고리즘 추론 깊이를 확장할 수 있을까요?
 
-다수결 투표나 엔트로피 최소화 같은 기존 무검증 자기 학습 기법은 분포 외(OOD) 깊이에서 상관 오류 붕괴에 빠집니다. **Loop-HSB**는 65,536 상태의 $\mathbb{Z}_{16}^4$ 레지스터 가상 머신 위에서 네 가지 요소로 이를 극복합니다:
+다수결 투표나 엔트로피 최소화 같은 기존 무검증 자기 학습 기법은 분포 외(OOD) 깊이에서 상관 오류 붕괴에 빠집니다. **Loop-HSB**는 65,536 상태의 Z<sub>16</sub><sup>4</sup> 레지스터 가상 머신 위에서 네 가지 요소로 이를 극복합니다:
 
 1. **정적 Oracle Air-Gap (`src/tiny_vm/airgap.py`)**: 실행 전 정적 코드 감사를 통해 `hsb_views.py`와 `bootstrap_loop.py`가 `vm_oracle.py`를 절대 참조하지 않음을 보장합니다.
-2. **Direct-Free 2+2 이질 준동형 뷰 (`src/tiny_vm/hsb_views.py`)**: 네 개의 대수적으로 상이한 의미 보존 경로($\pi_1, \pi_2$ 엇갈린 분할 및 평탄 `IFNZ` 루프 전개, $\pi_3$ 가역 $S_4$ 레지스터 순열, $\pi_4$ 대수 쌍대 치환 및 무위험 인접 교환)에서 $\ge 3/4$ 합의된 의사 레이블만 채택합니다.
-3. **무오라클 중간점 잠재 감독 (`src/model/loop_trm.py`)**: 추가 연산 없이 합의된 분할 경계에서 중간 상태 $(s_{\mathrm{mid}}, \alpha \in [0.3, 0.7])$를 추출해 공유 4단계 자기회귀 헤드로 $Y_{t_{\mathrm{mid}}}$와 $\{Y_{T-1}, Y_T\}$를 함께 학습합니다.
-4. **Reset-to-$M_0$ 균형 재컴파일 (`src/train/bootstrap_loop.py`)**: 라운드당 18,000개 비레이블 프로그램(신규 45% / 이력 25% / 원자 앵커 30%)과 10% 의사 검증 조기 종료로 단일 소비자 GPU(< 1.1 GB VRAM)에서 학습합니다.
+2. **Direct-Free 2+2 이질 준동형 뷰 (`src/tiny_vm/hsb_views.py`)**: 네 개의 대수적으로 상이한 의미 보존 경로(π<sub>1</sub>, π<sub>2</sub> 엇갈린 분할 및 평탄 `IFNZ` 루프 전개, π<sub>3</sub> 가역 S<sub>4</sub> 레지스터 순열, π<sub>4</sub> 대수 쌍대 치환 및 무위험 인접 교환)에서 ≥ 3/4 합의된 의사 레이블만 채택합니다.
+3. **무오라클 중간점 잠재 감독 (`src/model/loop_trm.py`)**: 추가 연산 없이 합의된 분할 경계에서 중간 상태 (s<sub>mid</sub>, α ∈ [0.3, 0.7])를 추출해 공유 4단계 자기회귀 헤드로 Y<sub>t<sub>mid</sub></sub>와 {Y<sub>T-1</sub>, Y<sub>T</sub>}를 함께 학습합니다.
+4. **Reset-to-M<sub>0</sub> 균형 재컴파일 (`src/train/bootstrap_loop.py`)**: 라운드당 18,000개 비레이블 프로그램(신규 45% / 이력 25% / 원자 앵커 30%)과 10% 의사 검증 조기 종료로 단일 소비자 GPU(< 1.1 GB VRAM)에서 학습합니다.
 
 ## 주요 결과
 
-3개 시드(`42, 43, 44`) 평균 ± 표준편차 (18,000 프로그램/라운드, `Upper`는 시드 42, $H \ge 4$는 분리된 OOD 제어 흐름 골격):
+3개 시드(`42, 43, 44`) 평균 ± 표준편차 (18,000 프로그램/라운드, `Upper`는 시드 42, H ≥ 4는 분리된 OOD 제어 흐름 골격):
 
-| 방법 | $H=1$ EM (%) | $H=2$ EM (%) | $H=2$ pass@64 (%) | $H=4$ pass@64 (%) | 유효 반사실 쌍 정확도 (%) ↑ | 비유효 분기 오반전율 (%) ↓ |
+| 방법 | H=1 EM (%) | H=2 EM (%) | H=2 pass@64 (%) | H=4 pass@64 (%) | 유효 반사실 쌍 정확도 (%) ↑ | 비유효 분기 오반전율 (%) ↓ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | B0 (Atomic Base) | 100.0 ± 0.0 | 6.2 ± 1.8 | 6.7 ± 0.9 | 0.0 ± 0.0 | 1.3 ± 0.6 | 24.5 ± 3.6 |
 | B1 (Majority Voting) | 96.6 ± 3.6 | 5.7 ± 1.2 | 7.5 ± 1.1 | 0.0 ± 0.0 | 1.3 ± 0.6 | 18.2 ± 4.7 |
@@ -57,7 +57,7 @@
 | **Loop-HSB (Full)** | **98.7 ± 0.8** | **29.2 ± 2.0** | **60.5 ± 5.8** | **5.8 ± 2.1** | **5.3 ± 1.7** | **21.7 ± 4.1** |
 | Upper (Oracle, seed 42) | 97.5 ± 0.0 | 14.5 ± 0.0 | 27.0 ± 0.0 | 9.0 ± 0.0 | 1.5 ± 0.0 | 8.0 ± 0.0 |
 
-미학습 $H \in \{2, 4\}$ ($B_{\max}=1$) 감사에서 2+2 준동형 합의는 $M_0$의 직접 정확도 3.75%를 **99.83%**(순도 **100.00%**, 다수결 4.31%)로 끌어올리고 무조건 오답 충돌률을 5,000배 이상 낮췄습니다($\kappa_{\mathrm{uncond}} = 0.00014$ vs. $0.7782$). 다중 라운드 평균 순도는 **92.7%**(다수결 **1.4%**)입니다.
+미학습 H ∈ {2, 4} (B<sub>max</sub> = 1) 감사에서 2+2 준동형 합의는 M<sub>0</sub>의 직접 정확도 3.75%를 **99.83%**(순도 **100.00%**, 다수결 4.31%)로 끌어올리고 무조건 오답 충돌률을 5,000배 이상 낮췄습니다(κ<sub>uncond</sub> = 0.00014 vs. 0.7782). 다중 라운드 평균 순도는 **92.7%**(다수결 **1.4%**)입니다.
 
 <p align="center">
   <img src="../../paper/figures/fig4_error_decorrelation.png" alt="오류 비상관화 및 순도" width="90%">

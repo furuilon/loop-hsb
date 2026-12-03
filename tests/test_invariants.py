@@ -149,6 +149,6 @@ def test_cfg_skeleton_zero_overlap_and_sequence_length() -> None:
 
 
 def test_oracle_airgap_static_guardrail() -> None:
-    """Hard guardrail: hsb_views.py must NEVER mention the isolated oracle module."""
+    """Static check: hsb_views.py must NEVER mention the isolated oracle module."""
     checked = verify_oracle_airgap()
     assert any("hsb_views.py" in p for p in checked)

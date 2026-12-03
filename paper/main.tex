@@ -14,8 +14,15 @@
 \usepackage{algpseudocode}
 \usepackage{xcolor}
 \usepackage{enumitem}
+\usepackage{caption}
+\usepackage{needspace}
 \usepackage[section]{placeins}
 \usepackage[numbers,sort&compress]{natbib}
+
+\captionsetup[table]{skip=6pt}
+\captionsetup[figure]{skip=6pt}
+\widowpenalty=10000
+\clubpenalty=10000
 
 \definecolor{linkblue}{HTML}{1A4E8A}
 \usepackage[
@@ -62,7 +69,7 @@ Existing verifier-free self-training methods such as majority voting and entropy
 We analyze this failure mode formally and propose \textbf{Loop-HSB} (\emph{Spatio-Temporal Homomorphic Self-Bootstrapping}), pairing a \ModelParamsM-parameter weight-tied dual-latent recurrent Transformer (\texttt{LoopTRM}) with a strictly air-gapped \emph{2+2 heterogeneous homomorphic decomposition} engine ($\pi_1, \pi_2$ staggered compositional cuts with flat loop unrolling; $\pi_3$ reversible $S_4$ register permutation; $\pi_4$ algebraic opcode dualization and hazard-free swapping), \emph{verifier-free midpoint latent supervision} extracted at zero extra cost from winning canonical chunk boundaries, and \emph{Reset-to-$M_0$} balanced compilation with 30\% atomic anchor replay.
 Evaluated across \NumSeeds{} random seeds (\SeedList{}) on a 65,536-state $\StateSpace$ register machine with strictly disjoint OOD control-flow skeletons, 2+2 homomorphic decomposition lifts the atomic base $M_0$ (\BZeroHOne{} at $H \le 1$) on unseen horizons $H \in \{2, 4\}$ from \PilotDirectAcc{} direct accuracy to \PilotHSBAcc{} decomposed exact match at \PilotHSBPurity{} pseudo-label purity (versus \PilotBOnePurity{} for direct majority voting), suppressing unconditional wrong-answer collision by more than three orders of magnitude ($\kappa_{\mathrm{uncond}} = \PilotKappaUncondDec$ vs.\ \PilotKappaUncondSamp).
 Across multi-round bootstrapping, \texttt{Loop-HSB} maintains \OursMeanPurity{} average pseudo-label purity ($\kappa = \OursMeanKappa$) while direct majority voting collapses to \BOneMeanPurity{} purity ($\kappa = \BOneMeanKappa$).
-Scaling the unlabeled compilation pool from 3,000 to 18,000 programs per round with 30\% anchor replay and midpoint latent supervision drives a sharp generalization transition: \texttt{Loop-HSB} preserves atomic mastery (\OursHOne{} at $H{=}1$), raises single-pass $H{=}2$ accuracy from \OldThreeKOursHTwo{} (3k budget) to \OursHTwo{} (and \BTwoMidHTwo{} on parameter-matched \texttt{FlatGPT+Mid-Aux}), and expands sampling support well past the base model's \texttt{pass@64} ceiling at both $H{=}2$ and OOD $H{=}4$, while isolating the single-pass compilation sample-complexity boundary at $H \ge 4$ against an identical-budget 100\%-label oracle bound.
+Scaling the unlabeled compilation pool from 3,000 to 18,000 programs per round with 30\% anchor replay and midpoint latent supervision drives a sharp generalization transition: \texttt{Loop-HSB} preserves atomic accuracy (\OursHOne{} at $H{=}1$), raises single-pass $H{=}2$ accuracy from \OldThreeKOursHTwo{} (3k budget) to \OursHTwo{} (and \BTwoMidHTwo{} on parameter-matched \texttt{FlatGPT+Mid-Aux}), and expands sampling support well past the base model's \texttt{pass@64} ceiling at both $H{=}2$ and OOD $H{=}4$, while isolating the single-pass compilation sample-complexity boundary at $H \ge 4$ against an identical-budget 100\%-label oracle bound.
 \end{abstract}
 
 \section{Introduction}
@@ -77,7 +84,7 @@ In parallel, recent compact recursive architectures such as the Hierarchical Rea
 Yet these models still rely on supervised ground-truth datasets at the target reasoning depth.
 Whether a tiny recurrent model trained exclusively on atomic single-step semantics can bootstrap its own compositional execution depth without any external interpreter remains an open empirical and theoretical question.
 
-Studying this question cleanly on large pretrained language models is difficult because web-scale pretraining confounds true self-improvement with latent memorization and spurious reward amplification \citep{shao2025spurious}.
+Studying this question in isolation on large pretrained language models is difficult because web-scale pretraining confounds true self-improvement with latent memorization and spurious reward amplification \citep{shao2025spurious}.
 We therefore construct a self-contained, fully auditable 4-register stateful virtual machine over $\StateSpace$ (65,536 discrete states) with 10 atomic instructions and bounded-termination loops, enforced by a static \emph{Oracle Air-Gap} that prevents any execution engine from touching the self-bootstrapping loop.
 Within this controlled scientific instrument, every pseudo-label can be audited offline for exactness, wrong-answer collision rate, and control-flow sensitivity without ever contaminating training.
 
@@ -85,7 +92,7 @@ This work makes three contributions:
 \begin{enumerate}[leftmargin=1.4em,itemsep=3pt]
   \item \textbf{Identifiability and Error Decorrelation Theory (Section~\ref{sec:theory}).} We formalize why permutation-invariant self-consistency on an unanchored state space is non-identifiable (Proposition~\ref{prop:nonident}), prove how compositional homomorphisms anchored at atomic depth $H \le 1$ restore identifiability with bounded error propagation (Proposition~\ref{prop:ident}), and derive the exact dependence of $\ge 3/4$ consensus purity on pairwise wrong-answer collision rate $\kappa$ (Proposition~\ref{prop:kappa}).
   \item \textbf{Loop-HSB with Zero-Oracle Midpoint Latent Supervision (Section~\ref{sec:method}).} We combine a \ModelParamsM-parameter dual-latent recurrent Transformer (\texttt{LoopTRM}) with 2+2 heterogeneous homomorphic decomposition (including flat \texttt{IFNZ} loop unrolling and distinct $S_4$ permutation fallback at unit chunk bound $B_{\max}=1$). Winning canonical decomposition boundaries yield high-confidence intermediate states $s_{\mathrm{mid}}$ at zero extra inference cost, providing unbroken checkpointed midpoint gradients to intermediate latent steps $Y_{t_{\mathrm{mid}}}$ alongside Reset-to-$M_0$ compilation with 30\% atomic anchor replay.
-  \item \textbf{Controlled Multi-Seed Empirical Characterization (Sections~\ref{sec:results}--\ref{sec:ablations}).} Across \NumSeeds{} seeds and seven controlled variants (including parameter-matched fixed-depth \texttt{FlatGPT} and a 100\%-label oracle upper bound), we establish that (i) 2+2 homomorphic views break correlated error collapse ($>5{,}000\times$ lower collision in pilot audit; \OursMeanPurity{} vs.\ \BOneMeanPurity{} multi-round purity), (ii) scaling unlabeled collection from 3k to 18k/round with 30\% anchor replay and midpoint supervision unlocks large single-pass generalization and \texttt{pass@64} support expansion at $H{=}2$ and OOD $H{=}4$ while eliminating atomic forgetting (\OursHOne{} at $H{=}1$), and (iii) single-pass compilation saturates around $H \ge 4$ even under 100\% oracle labels at 18k samples/round, cleanly isolating sample complexity from verifier purity.
+  \item \textbf{Controlled Multi-Seed Empirical Characterization (Sections~\ref{sec:results}--\ref{sec:ablations}).} Across \NumSeeds{} seeds and seven controlled variants (including parameter-matched fixed-depth \texttt{FlatGPT} and a 100\%-label oracle upper bound), we establish that (i) 2+2 homomorphic views break correlated error collapse ($>5{,}000\times$ lower collision in pilot audit; \OursMeanPurity{} vs.\ \BOneMeanPurity{} multi-round purity), (ii) scaling unlabeled collection from 3k to 18k/round with 30\% anchor replay and midpoint supervision yields substantial single-pass generalization and \texttt{pass@64} support expansion at $H{=}2$ and OOD $H{=}4$ while eliminating atomic forgetting (\OursHOne{} at $H{=}1$), and (iii) single-pass compilation saturates around $H \ge 4$ even under 100\% oracle labels at 18k samples/round, separating sample complexity from verifier purity.
 \end{enumerate}
 
 \section{Theoretical Analysis: Identifiability and Error Decorrelation}
@@ -108,6 +115,7 @@ Self-consistency objectives are functionals of the unordered multiset of probabi
 
 To break this symmetry without an external verifier, the intrinsic objective must bind multi-step predictions to algebraic laws of program composition and an accurately grounded atomic base.
 
+\Needspace{8\baselineskip}
 \begin{proposition}[Compositional Homomorphic Identifiability and Error Propagation]
 \label{prop:ident}
 Suppose an atomic base model $M_0$ satisfies single-step error $\mathbb{P}(\hat{f}_{M_0}(s, a) \neq \sem{a}(s)) \le \varepsilon_A$ over all atomic instructions $a \in \mathcal{P}_1$ and states $s \in \mathcal{S}$.
@@ -130,10 +138,10 @@ For an input $(s_0, P)$ with true final state $s^* = \sem{P}(s_0)$, let $\hat{s}
 along with unconditional wrong-collision rate $\kappa_{\mathrm{uncond}} = \mathbb{P}(\hat{s}_a = \hat{s}_b \neq s^*) \le \varepsilon_r^2 \kappa$.
 Under the Direct-Free $\ge 3/4$ consensus rule (accepting $s$ iff at least three paths equal $s$), the false-acceptance probability satisfies
 \begin{equation}
-  \mathbb{P}(\text{false accept}) \le 4\,\varepsilon_r^3 (1 - \varepsilon_r)\,\kappa^2 + \varepsilon_r^4\,\kappa^2 \le 4\,\varepsilon_r^3\,\kappa^2,
+  \mathbb{P}(\textnormal{false accept}) \le 4\,\varepsilon_r^3 (1 - \varepsilon_r)\,\kappa^2 + \varepsilon_r^4\,\kappa^2 \le 4\,\varepsilon_r^3\,\kappa^2,
 \end{equation}
 assuming conditional pairwise correlation upper-bounds higher-order wrong agreement, whereas true acceptance scales as $(1 - \varepsilon_r)^4 + 4\,\varepsilon_r(1 - \varepsilon_r)^3$ under near-independent errors.
-Consequently, reducing $\kappa_{\mathrm{dec}} \ll \kappa_{\mathrm{samp}}$ drives pseudo-label purity $\mathbb{P}(\hat{s}^* = s^* \mid \text{accept}) \to 1$ even when direct single-pass accuracy approaches zero.
+Consequently, reducing $\kappa_{\mathrm{dec}} \ll \kappa_{\mathrm{samp}}$ drives pseudo-label purity $\mathbb{P}(\hat{s}^* = s^* \mid \textnormal{accept}) \to 1$ even when direct single-pass accuracy approaches zero.
 \end{proposition}
 
 Proposition~\ref{prop:kappa} directly motivates our architecture and evaluation protocol: rather than drawing four correlated temperature samples from a single unperturbed forward pass ($\kappa_{\mathrm{samp}} \to 1$ on OOD inputs), \texttt{Loop-HSB} constructs four algebraically distinct execution graphs whose chunk boundaries, register encodings, and opcode duals differ, driving $\kappa_{\mathrm{dec}}$ close to zero.
@@ -196,7 +204,7 @@ From the winning statement-order-preserving paths ($\pi_1, \pi_2$, or restored $
 During compilation with $T$ recurrent steps, we map $\alpha$ to intermediate step $t_{\mathrm{mid}} = \mathrm{clip}(\lfloor \alpha T \rfloor, 1, \max(1, T-2))$ so that $t_{\mathrm{mid}}$ never collides with terminal steps $\{T{-}1, T\}$.
 Passing $Y_{t_{\mathrm{mid}}}$ and $\{Y_{T-1}, Y_T\}$ through the \emph{same} 4-step readout head defines the joint objective:
 \begin{equation}
-  \mathcal{L}(\theta) = \underbrace{\tfrac{1}{3}\mathcal{L}_{\mathrm{CE}}(Y_{T-1}, \hat{s}^*) + \tfrac{2}{3}\mathcal{L}_{\mathrm{CE}}(Y_T, \hat{s}^*)}_{\mathcal{L}_{\mathrm{final}}}
+  \mathcal{L}(\theta) = {\underbrace{\tfrac{1}{3}\mathcal{L}_{\mathrm{CE}}(Y_{T-1}, \hat{s}^*) + \tfrac{2}{3}\mathcal{L}_{\mathrm{CE}}(Y_T, \hat{s}^*)}_{\mathcal{L}_{\mathrm{final}}}}
   + \lambda_{\mathrm{mid}}\,\mathcal{L}_{\mathrm{CE}}(Y_{t_{\mathrm{mid}}}, s_{\mathrm{mid}})
   + \lambda_{\mathrm{fp}}\,\|Y_T - Y_{T-1}\|_2^2,
   \label{eq:loss}
@@ -236,7 +244,7 @@ Training uses AdamW \citep{loshchilov2019adamw} ($\mathrm{lr}=6\times 10^{-4}$, 
 
 \paragraph{Atomic Base Pretraining ($H \le 1$).}
 Directly training Transformers on uniformly sampled symmetric \texttt{IFGT}/\texttt{IFLT} instructions over all ordered pairs $(R_i, R_j)$ induces a zero-first-order-gradient parity saddle point because flipping \texttt{IFGT}$\leftrightarrow$\texttt{IFLT} or swapping $(R_i, R_j)$ negates the branch outcome with identical marginal state distributions.
-We resolve this cleanly within $H \le 1$ via a 28-epoch intra-stage symmetry-breaking curriculum (first mastering the 8 non-conditional atomic opcodes alongside \texttt{IFGT} $R_0$ $R_1$, then expanding across ordered pairs $i < j$, all 12 pairs, \texttt{IFLT}, and finally uniform $H \in \{0, 1\}$ polishing).
+We resolve this saddle point within $H \le 1$ via a 28-epoch intra-stage symmetry-breaking curriculum (first learning the 8 non-conditional atomic opcodes alongside \texttt{IFGT} $R_0$ $R_1$, then expanding across ordered pairs $i < j$, all 12 pairs, \texttt{IFLT}, and finally uniform $H \in \{0, 1\}$ polishing).
 Across all \NumSeeds{} seeds (\SeedList{}), both \texttt{LoopTRM} (4.09M parameters) and \texttt{FlatGPT} (4.14M parameters) reach 99.93\%--99.97\% exact match on 3,000 held-out $H \le 1$ programs while collapsing to 0.0\%--0.3\% on unseen $H \in \{8, 16\}$.
 
 \paragraph{Controlled Baselines and Ablations.}
@@ -277,11 +285,12 @@ In contrast, 2+2 heterogeneous homomorphic decomposition achieves \PilotHSBAcc{}
 \end{figure}
 
 Figure~\ref{fig:decorr} tracks these dynamics across multi-round bootstrapping (\NumSeeds{} seeds).
-\texttt{Loop-HSB} maintains \OursMeanPurity{} average purity across active rounds ($\kappa_{\mathrm{dec}} = \OursMeanKappa$), reaching 100.0\% purity at $H{=}2$ and high purity (85.3\%) at $H{=}4$ using compiled $B_{\max}=2$ chunks before cleanly self-halting via the 20\% consensus acceptance gate when compiled $H{=}4$ accuracy does not yet support $H{=}6$ chunking.
+\texttt{Loop-HSB} maintains \OursMeanPurity{} average purity across active rounds ($\kappa_{\mathrm{dec}} = \OursMeanKappa$), reaching 100.0\% purity at $H{=}2$ and high purity (85.3\%) at $H{=}4$ using compiled $B_{\max}=2$ chunks before self-halting via the 20\% consensus acceptance gate when compiled $H{=}4$ accuracy does not yet support $H{=}6$ chunking.
 Conversely, \texttt{B1} sustains 92\%--96\% false self-consensus across all horizons $H \in \{2, 4, 6, 8\}$ while its true purity drops to \BOneMeanPurity{} ($\kappa_{\mathrm{samp}} = \BOneMeanKappa$).
 Because 30\% atomic anchor replay is shared across all 18k baselines, \texttt{B1} retains $H{=}1$ accuracy (\BOneHOne{}) under the upgraded 30\% anchor schedule (compared to 10.3\% under the earlier 10\% anchor regime), but fails to gain any compositional accuracy above $M_0$.
 
 \FloatBarrier
+\Needspace{8\baselineskip}
 \subsection{Horizon Generalization and Test-Time Compute Scaling}
 
 \begin{table}[t]
@@ -316,7 +325,7 @@ At $H{=}2$, accuracy climbs steeply from $T{=}2$ to $T{=}4$ and peaks at $T{=}6$
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/fig3_pass_at_k.pdf}
-  \caption{Unbiased \texttt{pass@k} ($k = 1 \dots 64$, $\tau=0.7$) across \NumSeeds{} seeds on unseen composite horizons. \texttt{Loop-HSB (Full)} decisively breaks the base model's sharpening ceiling (\texttt{B0}) at both $H{=}2$ and OOD $H{=}4$, while \texttt{B1} remains trapped at or below \texttt{B0}.}
+  \caption{Unbiased \texttt{pass@k} ($k = 1 \dots 64$, $\tau=0.7$) across \NumSeeds{} seeds on unseen composite horizons. \texttt{Loop-HSB (Full)} exceeds the base model's sharpening ceiling (\texttt{B0}) at both $H{=}2$ and OOD $H{=}4$, while \texttt{B1} remains trapped at or below \texttt{B0}.}
   \label{fig:passk}
 \end{figure}
 
@@ -337,10 +346,11 @@ This demonstrates that verifier-free homomorphic self-bootstrapping injects genu
   \input{tables/table_cf_sensitivity.tex}
 \end{table}
 
-Table~\ref{tab:cf} separates causal control-flow tracking from superficial pattern matching at $H=\CFHorizon$.
+Table~\ref{tab:cf} separates causal control-flow tracking from surface pattern matching at $H=\CFHorizon$.
 Both \texttt{B0} and \texttt{B1} fail on effective counterfactual pairs (\BOneEffPair{} effective pair accuracy for \texttt{B1}), whereas \texttt{Loop-HSB (Full)} (\OursEffPair{}) and \texttt{FlatGPT+HSB} (\BTwoEffPair{}) substantially improve both effective and dead-branch pair accuracy while keeping dead-branch false-flip rates bounded (\OursDeadFalseFlip{} for \texttt{Loop-HSB}).
 This confirms that compiled multi-step predictions genuinely evaluate conditional register inequalities rather than memorizing marginal state templates.
 
+\Needspace{8\baselineskip}
 \subsection{Mechanistic Latent Probing and Fixed-Point Contraction}
 
 \begin{figure}[t]
@@ -359,7 +369,7 @@ Across the same recurrence steps, the mean step-to-step norm $\|Y_t - Y_{t-1}\|_
 
 \begin{table}[t]
   \centering
-  \caption{Surgical component ablation and sample-budget scaling (3k vs.\ 18k unlabeled programs per round).}
+  \caption{Component ablation and sample-budget scaling (3k vs.\ 18k unlabeled programs per round).}
   \label{tab:ablation}
   \small
   \input{tables/table_ablation.tex}
@@ -374,7 +384,7 @@ Across the same recurrence steps, the mean step-to-step norm $\|Y_t - Y_{t-1}\|_
 
 Table~\ref{tab:ablation} and Figure~\ref{fig:ablation} dissect the contribution of every design axis:
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
-  \item \textbf{Sample-Complexity Phase Transition (3k vs.\ 18k/Round).} Under the earlier 3k-sample/round budget (with 10\% anchors and no midpoint supervision), a 4.09M model rapidly memorized training trajectories ($\ge 99.5\%$ train EM) yet achieved only \OldThreeKOursHTwo{} on held-out $H{=}2$ and forgot $H{=}1$ down to \OldThreeKOursHOne{}. Scaling to 18k unlabeled programs/round with Pseudo-Val early stopping lifts held-out $H{=}2$ accuracy more than $3.5\times$ on final checkpoints (\OursHTwo{}) and over $6\times$ on Round~1 checkpoints ($\sim 55\%$), while unlocking true geometric $B_{\max}=2$ chunking in Round~2.
+  \item \textbf{Sample-Complexity Phase Transition (3k vs.\ 18k/Round).} Under the earlier 3k-sample/round budget (with 10\% anchors and no midpoint supervision), a 4.09M model rapidly memorized training trajectories ($\ge 99.5\%$ train EM) yet achieved only \OldThreeKOursHTwo{} on held-out $H{=}2$ and forgot $H{=}1$ down to \OldThreeKOursHOne{}. Scaling to 18k unlabeled programs/round with Pseudo-Val early stopping lifts held-out $H{=}2$ accuracy more than $3.5\times$ on final checkpoints (\OursHTwo{}) and over $6\times$ on Round~1 checkpoints ($\sim 55\%$), while enabling geometric $B_{\max}=2$ chunking in Round~2.
   \item \textbf{Midpoint Latent Supervision.} Removing $\mathcal{L}_{\mathrm{mid}}$ reduces single-pass $H{=}2$ accuracy (\OursHTwo{} $\to$ \OursNoMidHTwo{}), cuts $H{=}2$ \texttt{pass@64} support by 10.3 points ($60.5\% \to 50.2\%$), and lowers Round~2 $H{=}4$ consensus probing acceptance from $30.6\%$ to $22.4\%$. On \texttt{FlatGPT}, layer-3 midpoint supervision yields an even larger single-pass gain (\BTwoHTwo{} $\to$ \BTwoMidHTwo{}).
   \item \textbf{30\% vs.\ 10\% Atomic Anchor Replay.} Reducing atomic anchor replay from 30\% to 10\% (\texttt{Ours\_LowAnchor}, evaluated on seed 42) lowers atomic $H{=}1$ retention (\OursHOne{} 3-seed / $99.8\%$ seed 42 $\to$ \OursLowAnchorHOne{}) and reduces seed-42 $H{=}2$ accuracy ($32.0\% \to 30.0\%$), confirming that strong atomic grounding stabilizes multi-step composition.
   \item \textbf{Heterogeneous Homomorphic Views vs.\ Majority Voting.} Replacing 2+2 homomorphic decomposition with 4-sample direct majority voting (\texttt{B1}) eliminates all compositional gain (\BOneHTwo{} at $H{=}2$) despite identical 18k compute, 30\% anchor replay, and Pseudo-Val early stopping.
@@ -385,7 +395,7 @@ Inspecting failure cases at $H \in \{2, 4\}$ exposes two distinct residual bottl
 First, at $H{=}2$, errors concentrate on register-dependent conditional chains (e.g., an arithmetic update modifying $R_i$ followed immediately by \texttt{IFGT}/\texttt{IFLT} comparing $R_i$ against another updated register), where small latent rounding errors flip the discrete inequality boundary.
 Second, at $H \ge 4$, introducing \texttt{WHILE\_NZ} loops multiplies the effective execution trace length up to 15 iterations while the static program length stays short.
 Even under 100\% exact oracle supervision (\texttt{Upper}), 18,000 training programs are sparse relative to the combinatorial space of 4-statement loop programs ($|\mathcal{S}| \times 10^4 > 6 \times 10^8$), causing single-pass compilation to saturate at $H_{\mathrm{sat}} = 4$.
-Rather than self-poisoning like \texttt{B1}, \texttt{Loop-HSB}'s 20\% acceptance threshold detects this generalization gap automatically without any oracle and halts cleanly.
+Rather than self-poisoning like \texttt{B1}, \texttt{Loop-HSB}'s 20\% acceptance threshold detects this generalization gap automatically without any oracle and halts early.
 
 \section{Related Work}
 \label{sec:related}
@@ -396,9 +406,9 @@ Recent theoretical and empirical audits reveal fundamental boundaries of these m
 Our work isolates self-improvement in an uncontaminated Tiny-VM environment and resolves correlated majority-vote collapse through exact program-algebra homomorphisms.
 
 \paragraph{Tiny Recursive Models and Latent-Space Reasoning.}
-\citet{merrill2024expressive} establish formally that fixed-depth Transformers are computationally bounded without intermediate scratchpad steps, whereas polynomial sequential steps unlock $\mathrm{P}$-complete simulation.
+\citet{merrill2024expressive} establish formally that fixed-depth Transformers are computationally bounded without intermediate scratchpad steps, whereas polynomial sequential steps enable $\mathrm{P}$-complete simulation.
 Rather than paying token-space Chain-of-Thought overhead, Universal Transformers \citep{dehghani2019universal}, recurrent-depth language models \citep{geiping2025recurrent}, HRM \citep{wang2025hrm}, and TRM \citep{jolicoeur2025trm} scale compute along a shared-weight latent axis.
-We extend this paradigm by pairing a 4.09M TRM-style dual-latent network with verifier-free homomorphic bootstrapping and zero-oracle midpoint latent supervision, while benchmarking rigorously against a parameter-matched fixed-depth Transformer (\texttt{FlatGPT}).
+We extend this line of work by pairing a 4.09M TRM-style dual-latent network with verifier-free homomorphic bootstrapping and zero-oracle midpoint latent supervision, while benchmarking directly against a parameter-matched fixed-depth Transformer (\texttt{FlatGPT}).
 
 \section{Limitations and Conclusion}
 \label{sec:conclusion}
@@ -408,7 +418,7 @@ Real-world natural language and open-ended code synthesis rarely admit exact bij
 Our controlled multi-variant benchmark also demonstrates that while 2+2 homomorphic decomposition solves the intrinsic verification problem ($>5{,}000\times$ lower collision in pilot audit; \OursMeanPurity{} multi-round purity), single-pass compilation of deep compositions ($H \ge 4$ with loops) into a 4.09M model faces a steep sample-complexity barrier, confirmed by the 100\%-label oracle bound saturating at the exact same horizon under 18k samples/round.
 Scaling unlabeled collection $5\times$--$10\times$ using full $S_4$ group orbits ($23\times$ free exact symmetry views per accepted trajectory) and supervising multiple intermediate chunk states along longer latent trajectories represent immediate zero-oracle paths to push single-pass compilation further up the horizon ladder.
 
-In summary, \texttt{Loop-HSB} provides both a principled theoretical account and a reproducible single-GPU empirical demonstration of how algebraic homomorphisms decorrelate reasoning errors, shatter the majority-voting sharpening ceiling without any external verifier, and expose the exact sample-complexity boundary separating verification purity from single-pass neural compilation.
+Overall, \texttt{Loop-HSB} provides a theoretical analysis and reproducible single-GPU empirical study showing how algebraic homomorphisms decorrelate reasoning errors, exceed the majority-voting sharpening ceiling without an external verifier, and identify the sample-complexity boundary separating verification purity from single-pass neural compilation.
 
 \bibliographystyle{plainnat}
 \bibliography{references}
@@ -433,8 +443,8 @@ Table~\ref{tab:isa} specifies the complete Tiny-VM instruction set closed over $
     \midrule
     \texttt{ADD} & \texttt{ADD} $R_i$ $R_j$ & $R_i \leftarrow (R_i + R_j) \bmod 16$ & \texttt{ADD} $R_i$ $R_j$ \\
     \texttt{SUB} & \texttt{SUB} $R_i$ $R_j$ & $R_i \leftarrow (R_i - R_j) \bmod 16$ & \texttt{SUB} $R_i$ $R_j$ \\
-    \texttt{ADDI} & \texttt{ADDI} $R_i$ $k$ & $R_i \leftarrow (R_i + k) \bmod 16,\; k \in \{1..15\}$ & \texttt{SUBI} $R_i$ $(16 - k)$ \\
-    \texttt{SUBI} & \texttt{SUBI} $R_i$ $k$ & $R_i \leftarrow (R_i - k) \bmod 16,\; k \in \{1..15\}$ & \texttt{ADDI} $R_i$ $(16 - k)$ \\
+    \texttt{ADDI} & \texttt{ADDI} $R_i$ $k$ & $R_i \leftarrow (R_i + k) \bmod 16,\; k \in \{1,\dots,15\}$ & \texttt{SUBI} $R_i$ $(16 - k)$ \\
+    \texttt{SUBI} & \texttt{SUBI} $R_i$ $k$ & $R_i \leftarrow (R_i - k) \bmod 16,\; k \in \{1,\dots,15\}$ & \texttt{ADDI} $R_i$ $(16 - k)$ \\
     \texttt{XOR} & \texttt{XOR} $R_i$ $R_j$ & $R_i \leftarrow R_i \oplus R_j$ & \texttt{XOR} $R_i$ $R_j$ \\
     \texttt{SWAP} & \texttt{SWAP} $R_i$ $R_j$ & $(R_i, R_j) \leftarrow (R_j, R_i)$ & \texttt{SWAP} $R_j$ $R_i$ \\
     \texttt{DEC} & \texttt{DEC} $R_i$ & $R_i \leftarrow (R_i - 1) \bmod 16$ & \texttt{DEC} $R_i$ \\
@@ -487,7 +497,7 @@ $\mathbb{P}(\text{false accept}) \le 4\varepsilon_r^3(1 - \varepsilon_r)\kappa^2
 
 \begin{theorem}[Monotone Termination and Flat $b$-Step \texttt{IFNZ} Equivalence]
 Let $W = \texttt{WHILE\_NZ}\ R_c\ \{\mathrm{op};\ \texttt{DEC}\ R_c\}$ with $R_c \notin W(\mathrm{op})$, and let $I = \texttt{IFNZ}\ R_c\ \{\mathrm{op};\ \texttt{DEC}\ R_c\}$ be the corresponding atomic conditional-decrement instruction.
-For any initial state $s \in \StateSpace$ and any sequence of positive chunk sizes $b_1, b_2, \dots \ge 1$ executed until $R_c = 0$:
+For any initial state $s \in \StateSpace$ and any sequence of positive chunk sizes $b_1, b_2, \ldots \ge 1$ executed until $R_c = 0$:
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
   \item $W$ terminates in exactly $s[R_c] \in \{0, \dots, 15\}$ body iterations.
   \item Executing flat chunks $I^{b_1}, I^{b_2}, \dots$ sequentially and stopping once the register $R_c$ reaches $0$ produces the exact same state $\sem{W}(s)$ within at most $15 + b_{\max}$ unrolled atomic instructions (and at most 16 steps when chunk sizes are clipped to remaining fuel $16 - u$).

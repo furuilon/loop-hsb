@@ -491,7 +491,7 @@ def plot_fig6_ablation_and_scaling(
     out_dir: Path,
     baseline_3k_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Two-panel surgical ablation: (a) 3k vs 18k sample-complexity scaling; (b) component ablation bars."""
+    """Two-panel component ablation: (a) 3k vs 18k sample-complexity scaling; (b) component ablation bars."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 3.9), constrained_layout=True)
     k2 = agg["k2"]["models"]
 

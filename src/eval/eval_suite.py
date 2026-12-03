@@ -707,7 +707,7 @@ def export_latex_tables(
     lines_cf.extend([r"\bottomrule", r"\end{tabular}"])
     (tdir / "table_cf_sensitivity.tex").write_text("\n".join(lines_cf) + "\n", encoding="utf-8")
 
-    # Table 3: Surgical Ablation & Sample-Complexity Scaling (3k vs 18k + component ablations)
+    # Table 3: Component Ablation & Sample-Complexity Scaling (3k vs 18k + component ablations)
     b3k = None
     if baseline_3k_path and Path(baseline_3k_path).exists():
         b3k = json.loads(Path(baseline_3k_path).read_text(encoding="utf-8"))

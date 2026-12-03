@@ -2,8 +2,8 @@
 
 <p align="center">
   <strong>English</strong> |
-  <a href="docs/i18n/README_zh-CN.md">简体中文</a> |
-  <a href="docs/i18n/README_zh-TW.md">繁體中文</a> |
+  <a href="docs/i18n/README_zh-Hans.md">简体中文</a> |
+  <a href="docs/i18n/README_zh-Hant.md">繁體中文</a> |
   <a href="docs/i18n/README_ja.md">日本語</a> |
   <a href="docs/i18n/README_ko.md">한국어</a> |
   <a href="docs/i18n/README_es.md">Español</a> |
@@ -26,7 +26,7 @@
 Official PyTorch implementation of **Spatio-Temporal Homomorphic Self-Bootstrapping for Tiny Recurrent Models** by **Ruilong Fu** (`furuilong2@gmail.com`).
 
 - **Paper**: [paper/main.pdf](paper/main.pdf) (LaTeX source in [`paper/main.tex`](paper/main.tex))
-- **Model Weights**: [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (bootstrapped `LoopTRM`, 4.09M params) and [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (atomic base $M_0$)
+- **Model Weights**: [`FURUILONG/loop-hsb-m-final`](https://huggingface.co/FURUILONG/loop-hsb-m-final) (bootstrapped `LoopTRM`, 4.09M params) and [`FURUILONG/loop-hsb-m0-atomic`](https://huggingface.co/FURUILONG/loop-hsb-m0-atomic) (atomic base M<sub>0</sub>)
 
 <p align="center">
   <img src="paper/figures/fig1_method_overview.png" alt="Loop-HSB Overview" width="96%">
@@ -34,20 +34,20 @@ Official PyTorch implementation of **Spatio-Temporal Homomorphic Self-Bootstrapp
 
 ## Overview
 
-Can a 4.09M-parameter weight-tied recurrent Transformer trained strictly on single-instruction semantics ($H \le 1$) expand its algorithmic reasoning horizon without any external verifier, interpreter, or teacher model during self-improvement?
+Can a 4.09M-parameter weight-tied recurrent Transformer trained strictly on single-instruction semantics (H ≤ 1) expand its algorithmic reasoning horizon without any external verifier, interpreter, or teacher model during self-improvement?
 
-Standard verifier-free self-training methods such as majority voting and entropy minimization suffer from correlated error collapse: when a small model encounters out-of-distribution depth, repeated stochastic rollouts fail along identical shortcuts and reinforce hallucinations. **Loop-HSB** breaks this failure mode on a 65,536-state $\mathbb{Z}_{16}^4$ register virtual machine through four components:
+Standard verifier-free self-training methods such as majority voting and entropy minimization suffer from correlated error collapse: when a small model encounters out-of-distribution depth, repeated stochastic rollouts fail along identical shortcuts and reinforce hallucinations. **Loop-HSB** breaks this failure mode on a 65,536-state Z<sub>16</sub><sup>4</sup> register virtual machine through four components:
 
-1. **Static Oracle Air-Gap (`src/tiny_vm/airgap.py`)**: Automated source-level verification guarantees `vm_oracle.py` is never imported into `hsb_views.py` or `bootstrap_loop.py`. Atomic base pretraining is hard-bounded to $H \le 1$ with zero `WHILE_NZ` loops.
-2. **Direct-Free 2+2 Heterogeneous Homomorphic Views (`src/tiny_vm/hsb_views.py`)**: Evaluates unlabeled programs along four algebraically distinct semantics-preserving graphs ($\pi_1, \pi_2$ staggered cuts with flat `IFNZ` unrolling and distinct $S_4$ permutation fallback at $B_{\max}=1$; $\pi_3$ reversible $S_4$ register permutation; $\pi_4$ algebraic opcode dualization and hazard-free statement swaps), accepting pseudo-labels only under $\ge 3/4$ consensus.
-3. **Zero-Oracle Midpoint Latent Supervision (`src/model/loop_trm.py`)**: Extracts high-confidence intermediate states $(s_{\mathrm{mid}}, \alpha \in [0.3, 0.7])$ directly from winning canonical chunk boundaries at zero extra compute, supervising both intermediate step $Y_{t_{\mathrm{mid}}}$ and terminal steps $\{Y_{T-1}, Y_T\}$ via a shared 4-step causal autoregressive readout head.
-4. **Reset-to-$M_0$ Balanced Compilation (`src/train/bootstrap_loop.py`)**: Re-compiles each round cleanly from $M_0$ on 18,000 unlabeled programs per round using 45% new frontier / 25% stratified history / 30% atomic anchor replay and 10% pseudo-validation early stopping, running natively on a single consumer GPU (< 1.1 GB peak VRAM).
+1. **Static Oracle Air-Gap (`src/tiny_vm/airgap.py`)**: Automated source-level verification guarantees `vm_oracle.py` is never imported into `hsb_views.py` or `bootstrap_loop.py`. Atomic base pretraining is hard-bounded to H ≤ 1 with zero `WHILE_NZ` loops.
+2. **Direct-Free 2+2 Heterogeneous Homomorphic Views (`src/tiny_vm/hsb_views.py`)**: Evaluates unlabeled programs along four algebraically distinct semantics-preserving graphs (π<sub>1</sub>, π<sub>2</sub> staggered cuts with flat `IFNZ` unrolling and distinct S<sub>4</sub> permutation fallback at B<sub>max</sub> = 1; π<sub>3</sub> reversible S<sub>4</sub> register permutation; π<sub>4</sub> algebraic opcode dualization and hazard-free statement swaps), accepting pseudo-labels only under ≥ 3/4 consensus.
+3. **Zero-Oracle Midpoint Latent Supervision (`src/model/loop_trm.py`)**: Extracts high-confidence intermediate states (s<sub>mid</sub>, α ∈ [0.3, 0.7]) directly from winning canonical chunk boundaries at zero extra compute, supervising both intermediate step Y<sub>t<sub>mid</sub></sub> and terminal steps {Y<sub>T-1</sub>, Y<sub>T</sub>} via a shared 4-step causal autoregressive readout head.
+4. **Reset-to-M<sub>0</sub> Balanced Compilation (`src/train/bootstrap_loop.py`)**: Re-compiles each round from M<sub>0</sub> on 18,000 unlabeled programs per round using 45% new frontier / 25% stratified history / 30% atomic anchor replay and 10% pseudo-validation early stopping, running natively on a single consumer GPU (< 1.1 GB peak VRAM).
 
 ## Key Results
 
-All metrics report **mean ± std across 3 random seeds (`42, 43, 44`)** under an identical 18,000-program/round budget (`Upper` oracle evaluated on primary seed 42; $H \ge 4$ uses strictly disjoint OOD control-flow skeletons).
+All metrics report **mean ± std across 3 random seeds (`42, 43, 44`)** under an identical 18,000-program/round budget (`Upper` oracle evaluated on primary seed 42; H ≥ 4 uses strictly disjoint OOD control-flow skeletons).
 
-| Method | $H=1$ EM (%) | $H=2$ EM (%) | $H=2$ pass@64 (%) | $H=4$ pass@64 (%) | Eff. CF Pair Acc (%) ↑ | Dead False-Flip (%) ↓ |
+| Method | H=1 EM (%) | H=2 EM (%) | H=2 pass@64 (%) | H=4 pass@64 (%) | Eff. CF Pair Acc (%) ↑ | Dead False-Flip (%) ↓ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | B0 (Atomic Base) | 100.0 ± 0.0 | 6.2 ± 1.8 | 6.7 ± 0.9 | 0.0 ± 0.0 | 1.3 ± 0.6 | 24.5 ± 3.6 |
 | B1 (Majority Voting) | 96.6 ± 3.6 | 5.7 ± 1.2 | 7.5 ± 1.1 | 0.0 ± 0.0 | 1.3 ± 0.6 | 18.2 ± 4.7 |
@@ -57,8 +57,8 @@ All metrics report **mean ± std across 3 random seeds (`42, 43, 44`)** under an
 | **Loop-HSB (Full)** | **98.7 ± 0.8** | **29.2 ± 2.0** | **60.5 ± 5.8** | **5.8 ± 2.1** | **5.3 ± 1.7** | **21.7 ± 4.1** |
 | Upper (Oracle, seed 42) | 97.5 ± 0.0 | 14.5 ± 0.0 | 27.0 ± 0.0 | 9.0 ± 0.0 | 1.5 ± 0.0 | 8.0 ± 0.0 |
 
-- **Error Decorrelation**: On unseen $H \in \{2, 4\}$ ($B_{\max}=1$), 2+2 homomorphic consensus lifts $M_0$ from 3.75% direct accuracy to **99.83%** at **100.00%** pseudo-label purity (vs. 4.31% for direct majority voting), suppressing unconditional wrong-answer collision by >5,000x ($\kappa_{\mathrm{uncond}} = 0.00014$ vs. $0.7782$). Across multi-round bootstrapping, Loop-HSB sustains **92.7%** mean purity ($\kappa = 0.0358$) while majority voting collapses to **1.4%** ($\kappa = 0.8918$).
-- **Support Expansion and Sample Complexity**: Scaling unlabeled collection from 3k to 18k/round with 30% anchor replay and midpoint supervision raises $H=1$ retention from 70.5% to 98.7% and expands `pass@64` well beyond $M_0$'s ceiling at both $H=2$ and OOD $H=4$, while matching the 100%-label oracle bound's saturation boundary at $H \ge 4$.
+- **Error Decorrelation**: On unseen H ∈ {2, 4} (B<sub>max</sub> = 1), 2+2 homomorphic consensus lifts M<sub>0</sub> from 3.75% direct accuracy to **99.83%** at **100.00%** pseudo-label purity (vs. 4.31% for direct majority voting), suppressing unconditional wrong-answer collision by >5,000x (κ<sub>uncond</sub> = 0.00014 vs. 0.7782). Across multi-round bootstrapping, Loop-HSB sustains **92.7%** mean purity (κ = 0.0358) while majority voting collapses to **1.4%** (κ = 0.8918).
+- **Support Expansion and Sample Complexity**: Scaling unlabeled collection from 3k to 18k/round with 30% anchor replay and midpoint supervision raises H=1 retention from 70.5% to 98.7% and expands `pass@64` well beyond M<sub>0</sub>'s ceiling at both H=2 and OOD H=4, while matching the 100%-label oracle bound's saturation boundary at H ≥ 4.
 
 <p align="center">
   <img src="paper/figures/fig4_error_decorrelation.png" alt="Error Decorrelation and Purity" width="90%">

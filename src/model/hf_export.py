@@ -48,7 +48,7 @@ def _format_metrics_markdown(metrics_summary: dict[str, Any] | None) -> str:
     horizon_block = metrics_summary.get("loop_hsb_horizons") or metrics_summary.get("atomic_base_horizons")
     if isinstance(horizon_block, dict):
         horizons = [str(h) for h in ("1", "2", "4", "6", "8", "12", "16") if str(h) in horizon_block]
-        header = "| Horizon | " + " | ".join(f"$H={h}$" for h in horizons) + " |"
+        header = "| Horizon | " + " | ".join(f"H={h}" for h in horizons) + " |"
         sep = "| :--- | " + " | ".join(":---:" for _ in horizons) + " |"
         vals = " | ".join(
             f"{horizon_block[h]['mean'] * 100:.1f} ± {horizon_block[h]['std'] * 100:.1f}%"
@@ -66,11 +66,11 @@ def _format_metrics_markdown(metrics_summary: dict[str, Any] | None) -> str:
             p4 = metrics_summary.get("pass64_h4")
             parts = []
             if p2:
-                parts.append(f"$H=2$ `pass@64`: **{p2['mean']*100:.1f} ± {p2['std']*100:.1f}%**")
+                parts.append(f"H=2 `pass@64`: **{p2['mean']*100:.1f} ± {p2['std']*100:.1f}%**")
             if p4:
-                parts.append(f"OOD $H=4$ `pass@64`: **{p4['mean']*100:.1f} ± {p4['std']*100:.1f}%**")
+                parts.append(f"OOD H=4 `pass@64`: **{p4['mean']*100:.1f} ± {p4['std']*100:.1f}%**")
             if parts:
-                rows.extend(["", "Support expansion ($\\tau=0.7$): " + " | ".join(parts) + "."])
+                rows.extend(["", "Support expansion (τ = 0.7): " + " | ".join(parts) + "."])
         return "\n".join(rows)
     return "```json\n" + json.dumps(metrics_summary, indent=2) + "\n```"
 
@@ -78,7 +78,7 @@ def _format_metrics_markdown(metrics_summary: dict[str, Any] | None) -> str:
 def _build_model_card(tag: str, params: int, metrics_text: str) -> str:
     sibling = "loop-hsb-m-final" if tag == "loop-hsb-m0-atomic" else "loop-hsb-m0-atomic"
     role = (
-        "Single-instruction atomic base model ($H \\le 1$)"
+        "Single-instruction atomic base model (H ≤ 1)"
         if tag == "loop-hsb-m0-atomic"
         else "Bootstrapped Loop-HSB checkpoint (18k/round, 30% anchor replay, midpoint supervision)"
     )
@@ -107,12 +107,12 @@ tags:
 - **Paper**: https://github.com/furuilon/loop-hsb/blob/main/paper/main.pdf
 - **Companion checkpoint**: https://huggingface.co/FURUILONG/{sibling}
 
-This repository hosts a weight-tied 2-layer dual-latent recurrent Transformer (`LoopTRM`) paired with a joint 4-step causal autoregressive readout head over the $\\mathbb{{Z}}_{{16}}^4$ register state space.
+This repository hosts a weight-tied 2-layer dual-latent recurrent Transformer (`LoopTRM`) paired with a joint 4-step causal autoregressive readout head over the Z<sub>16</sub><sup>4</sup> register state space.
 
 ## Architecture and Training Summary
 - **Parameters**: `{params:,}` ({params / 1e6:.3f}M)
-- **Self-Bootstrapping**: Trained from an $H \\le 1$ atomic base using verifier-free 2+2 heterogeneous homomorphic decomposition ($\\pi_1, \\pi_2, \\pi_3, \\pi_4$), midpoint latent supervision, and Reset-to-$M_0$ compilation with 30% atomic anchor replay.
-- **Test-Time Compute Scaling**: Supports arbitrary inference recurrence depth $T$ via sinusoidal step embeddings.
+- **Self-Bootstrapping**: Trained from an H ≤ 1 atomic base using verifier-free 2+2 heterogeneous homomorphic decomposition (π<sub>1</sub>, π<sub>2</sub>, π<sub>3</sub>, π<sub>4</sub>), midpoint latent supervision, and Reset-to-M<sub>0</sub> compilation with 30% atomic anchor replay.
+- **Test-Time Compute Scaling**: Supports arbitrary inference recurrence depth T via sinusoidal step embeddings.
 
 ## Evaluation Summary
 {metrics_text}
