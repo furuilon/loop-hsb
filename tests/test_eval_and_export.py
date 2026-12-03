@@ -131,15 +131,27 @@ def test_hf_standalone_module_isolated_tempdir() -> None:
         shutil.copy2(standalone_src, export_dir / "modeling_loophsb.py")
 
         child_code = (
-            "import importlib.util, json, sys; "
-            f"repo = {str(repo_root)!r}; "
-            "sys.path = [p for p in sys.path if repo not in p]; "
+            "import importlib.util, json, os, sys\n"
+            f"repo = os.path.normcase(os.path.realpath({str(repo_root)!r}))\n"
+            "sys.path = [\n"
+            "    p for p in sys.path\n"
+            "    if os.path.normcase(os.path.realpath(p or os.getcwd())) != repo\n"
+            "]\n"
+            "sys.meta_path = [\n"
+            "    f for f in sys.meta_path\n"
+            "    if 'editable' not in (getattr(f, '__module__', '') + type(f).__module__ + repr(f)).lower()\n"
+            "    and 'loop_hsb' not in (getattr(f, '__module__', '') + type(f).__module__ + repr(f)).lower()\n"
+            "]\n"
+            "for k in list(sys.modules):\n"
+            "    if k == 'src' or k.startswith('src.'):\n"
+            "        del sys.modules[k]\n"
             "blocked = False\n"
             "try:\n"
             "    import src\n"
             "except ModuleNotFoundError:\n"
             "    blocked = True\n"
             "assert blocked, 'Project src should not be importable in isolated test'\n"
+            "sys.modules['src'] = None\n"
             f"mod_path = {str(export_dir / 'modeling_loophsb.py')!r}\n"
             "spec = importlib.util.spec_from_file_location('modeling_loophsb', mod_path)\n"
             "mod = importlib.util.module_from_spec(spec)\n"
@@ -147,6 +159,7 @@ def test_hf_standalone_module_isolated_tempdir() -> None:
             f"m = mod.LoopTRMStandalone.from_pretrained({str(export_dir)!r})\n"
             "p1 = m.predict_program((3, 7, 2, 9), ['ADDI R0 5'], num_steps=3)\n"
             "p2 = m.predict_program((3, 7, 2, 9), ['ADDI R0 5', 'ADDI R0 3'], num_steps=4)\n"
+            "assert not any((k == 'src' or k.startswith('src.')) and v is not None for k, v in sys.modules.items())\n"
             "print(json.dumps({'p1': p1, 'p2': p2}))\n"
         )
         env = {k: v for k, v in os.environ.items() if k.upper() != "PYTHONPATH"}
@@ -156,8 +169,9 @@ def test_hf_standalone_module_isolated_tempdir() -> None:
             env=env,
             capture_output=True,
             text=True,
-            check=True,
+            check=False,
         )
+        assert proc.returncode == 0, f"Isolated subprocess failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
         result = json.loads(proc.stdout.strip().splitlines()[-1])
         assert result["p1"] == expected_h1
         assert result["p2"] == expected_h2
@@ -168,16 +182,25 @@ def test_hf_standalone_module_isolated_tempdir() -> None:
     if (m0_dir / "modeling_loophsb.py").is_file() and (mf_dir / "modeling_loophsb.py").is_file():
         with tempfile.TemporaryDirectory() as tmpdir:
             child_real = (
-                "import importlib.util, json, sys; "
-                f"repo = {str(repo_root)!r}; "
-                "sys.path = [p for p in sys.path if repo not in p]; "
-                f"spec0 = importlib.util.spec_from_file_location('m0_mod', {str(m0_dir / 'modeling_loophsb.py')!r}); "
-                "m0_mod = importlib.util.module_from_spec(spec0); spec0.loader.exec_module(m0_mod); "
-                f"m0 = m0_mod.LoopTRMStandalone.from_pretrained({str(m0_dir)!r}); "
-                "out0 = m0.predict_program((3, 7, 2, 9), ['ADDI R0 5'], num_steps=3); "
-                f"mf = m0_mod.LoopTRMStandalone.from_pretrained({str(mf_dir)!r}); "
-                "outf = mf.predict_program((3, 7, 2, 9), ['ADDI R0 5', 'ADDI R0 3'], num_steps=4); "
-                "print(json.dumps({'m0': out0, 'mf': outf}))"
+                "import importlib.util, json, os, sys\n"
+                f"repo = os.path.normcase(os.path.realpath({str(repo_root)!r}))\n"
+                "sys.path = [\n"
+                "    p for p in sys.path\n"
+                "    if os.path.normcase(os.path.realpath(p or os.getcwd())) != repo\n"
+                "]\n"
+                "sys.meta_path = [\n"
+                "    f for f in sys.meta_path\n"
+                "    if 'editable' not in (getattr(f, '__module__', '') + type(f).__module__ + repr(f)).lower()\n"
+                "    and 'loop_hsb' not in (getattr(f, '__module__', '') + type(f).__module__ + repr(f)).lower()\n"
+                "]\n"
+                "sys.modules['src'] = None\n"
+                f"spec0 = importlib.util.spec_from_file_location('m0_mod', {str(m0_dir / 'modeling_loophsb.py')!r})\n"
+                "m0_mod = importlib.util.module_from_spec(spec0); spec0.loader.exec_module(m0_mod)\n"
+                f"m0 = m0_mod.LoopTRMStandalone.from_pretrained({str(m0_dir)!r})\n"
+                "out0 = m0.predict_program((3, 7, 2, 9), ['ADDI R0 5'], num_steps=3)\n"
+                f"mf = m0_mod.LoopTRMStandalone.from_pretrained({str(mf_dir)!r})\n"
+                "outf = mf.predict_program((3, 7, 2, 9), ['ADDI R0 5', 'ADDI R0 3'], num_steps=4)\n"
+                "print(json.dumps({'m0': out0, 'mf': outf}))\n"
             )
             env = {k: v for k, v in os.environ.items() if k.upper() != "PYTHONPATH"}
             proc = subprocess.run(
@@ -186,8 +209,9 @@ def test_hf_standalone_module_isolated_tempdir() -> None:
                 env=env,
                 capture_output=True,
                 text=True,
-                check=True,
+                check=False,
             )
+            assert proc.returncode == 0, f"Isolated checkpoint test failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
             res = json.loads(proc.stdout.strip().splitlines()[-1])
             assert res["m0"] == [8, 7, 2, 9]
             assert res["mf"] == [11, 7, 2, 9]
